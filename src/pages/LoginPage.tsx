@@ -1,0 +1,70 @@
+import { Box, Button, TextField } from "@mui/material";
+import { useForm } from "react-hook-form";
+import { joiResolver } from "@hookform/resolvers/joi";
+import Joi from "joi";
+import { useUser } from "../providers/UserProvider";
+import ROUTES from "../router/routes";
+import { Navigate } from "react-router-dom";
+import AuthCard from "../components/AuthCard";
+
+const loginSchema = Joi.object({
+  email: Joi.string()
+    .email({ tlds: { allow: false } })
+    .required()
+    .messages({
+      "string.empty": "אימייל הוא שדה חובה",
+      "string.email": "כתובת האימייל אינה תקינה",
+    }),
+  password: Joi.string().min(6).required().messages({
+    "string.empty": "סיסמה היא שדה חובה",
+    "string.min": "הסיסמה חייבת להכיל לפחות 6 תווים",
+  }),
+});
+
+function LoginPage() {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({
+    resolver: joiResolver(loginSchema),
+  });
+  const { login, user } = useUser();
+
+  const onSubmit = async (data: any) => {
+    await login(data.email, data.password);
+  };
+
+  if (user) {
+    return <Navigate to={ROUTES.HOME} replace />;
+  }
+
+  return (
+    <AuthCard title="ברוכים השבים" subtitle="התחברו לניהול המשימות שלכם">
+      <form onSubmit={handleSubmit(onSubmit)}>
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          <TextField
+            {...register("email")}
+            label="אימייל"
+            fullWidth
+            error={!!errors.email}
+            helperText={errors.email?.message as string}
+          />
+          <TextField
+            {...register("password")}
+            label="סיסמה"
+            type="password"
+            fullWidth
+            error={!!errors.password}
+            helperText={errors.password?.message as string}
+          />
+          <Button variant="contained" type="submit" size="large" fullWidth>
+            התחברות
+          </Button>
+        </Box>
+      </form>
+    </AuthCard>
+  );
+}
+
+export default LoginPage;
