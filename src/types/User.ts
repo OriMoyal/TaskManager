@@ -1,8 +1,9 @@
 export type UserRole = "user" | "admin";
 
 export type User = {
-  uid: string;
+  id: string;
   email: string;
+  displayName: string;
   role: UserRole;
   firstName?: string;
   lastName?: string;
@@ -11,8 +12,8 @@ export type User = {
 };
 
 export type UserDocument = {
-  uid: string;
   email: string;
+  displayName: string;
   role: UserRole;
   firstName?: string;
   lastName?: string;

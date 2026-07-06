@@ -1,62 +1,109 @@
-import type { Task, TaskLikes } from "../types/Task";
+import type { Board } from "../types/Board";
+import type { Column } from "../types/Column";
+import type { Task } from "../types/Task";
 import type { User } from "../types/User";
 
 export type ReactionType = "like" | "dislike";
 
-const emptyLikes = (): TaskLikes => ({ like: [], dislike: [] });
-
-export function normalizeTaskLikes(likes: unknown): TaskLikes {
-  if (likes && typeof likes === "object") {
-    const data = likes as Record<string, unknown>;
-
-    if (Array.isArray(data.like) || Array.isArray(data.dislike)) {
-      return {
-        like: Array.isArray(data.like) ? (data.like as string[]) : [],
-        dislike: Array.isArray(data.dislike) ? (data.dislike as string[]) : [],
-      };
-    }
-  }
-
-  return emptyLikes();
+export function normalizeUserIdArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string");
 }
 
-export function computeReactionUpdate(
-  task: Pick<Task, "likes">,
-  userId: string,
-  action: ReactionType,
-): { likes: TaskLikes } {
-  const likes = { ...normalizeTaskLikes(task.likes) };
-
-  if (action === "like") {
-    if (likes.like.includes(userId)) {
-      likes.like = likes.like.filter((id) => id !== userId);
-    } else {
-      likes.like = [...likes.like, userId];
-      likes.dislike = likes.dislike.filter((id) => id !== userId);
-    }
-  } else if (likes.dislike.includes(userId)) {
-    likes.dislike = likes.dislike.filter((id) => id !== userId);
-  } else {
-    likes.dislike = [...likes.dislike, userId];
-    likes.like = likes.like.filter((id) => id !== userId);
-  }
-
-  return { likes };
+export function normalizeSavedByUsers(value: unknown): string[] {
+  return normalizeUserIdArray(value);
 }
 
-export function hasUserLiked(task: Pick<Task, "likes">, userId: string): boolean {
-  return normalizeTaskLikes(task.likes).like.includes(userId);
+export function normalizeLikes(value: unknown): string[] {
+  return normalizeUserIdArray(value);
 }
 
-export function hasUserDisliked(
-  task: Pick<Task, "likes">,
-  userId: string,
+export function normalizeDislikes(value: unknown): string[] {
+  return normalizeUserIdArray(value);
+}
+
+export function resolveOwnerId(
+  createdByUserId?: string | null,
+  legacyUserId?: string | null,
+): string {
+  const ownerId = String(createdByUserId ?? legacyUserId ?? "").trim();
+  return ownerId;
+}
+
+export function isResourceOwner(
+  user: User | null,
+  ownerId: string,
 ): boolean {
-  return normalizeTaskLikes(task.likes).dislike.includes(userId);
+  return Boolean(user?.id && ownerId && user.id === ownerId);
+}
+
+export function canManageBoard(user: User | null, board: Board): boolean {
+  return isResourceOwner(user, resolveOwnerId(board.createdByUserId));
+}
+
+export function canManageColumn(user: User | null, column: Column): boolean {
+  return isResourceOwner(user, resolveOwnerId(column.createdByUserId));
 }
 
 export function canManageTask(user: User | null, task: Task): boolean {
-  if (!user) return false;
-  if (user.role === "admin") return true;
-  return task.userId === user.uid;
+  return isResourceOwner(user, resolveOwnerId(task.createdByUserId));
+}
+
+export function computeSaveUpdate(
+  task: Pick<Task, "savedByUsers">,
+  userId: string,
+): { savedByUsers: string[] } {
+  const savedByUsers = [...normalizeSavedByUsers(task.savedByUsers)];
+
+  if (savedByUsers.includes(userId)) {
+    return { savedByUsers: savedByUsers.filter((id) => id !== userId) };
+  }
+
+  return { savedByUsers: [...savedByUsers, userId] };
+}
+
+export function computeReactionUpdate(
+  task: Pick<Task, "likes" | "dislikes">,
+  userId: string,
+  action: ReactionType,
+): { likes: string[]; dislikes: string[] } {
+  const likes = [...normalizeLikes(task.likes)];
+  const dislikes = [...normalizeDislikes(task.dislikes)];
+
+  if (action === "like") {
+    if (likes.includes(userId)) {
+      return { likes: likes.filter((id) => id !== userId), dislikes };
+    }
+    return {
+      likes: [...likes, userId],
+      dislikes: dislikes.filter((id) => id !== userId),
+    };
+  }
+
+  if (dislikes.includes(userId)) {
+    return { likes, dislikes: dislikes.filter((id) => id !== userId) };
+  }
+
+  return {
+    likes: likes.filter((id) => id !== userId),
+    dislikes: [...dislikes, userId],
+  };
+}
+
+export function hasUserLiked(task: Pick<Task, "likes">, userId: string): boolean {
+  return normalizeLikes(task.likes).includes(userId);
+}
+
+export function hasUserDisliked(
+  task: Pick<Task, "dislikes">,
+  userId: string,
+): boolean {
+  return normalizeDislikes(task.dislikes).includes(userId);
+}
+
+export function hasUserSaved(
+  task: Pick<Task, "savedByUsers">,
+  userId: string,
+): boolean {
+  return normalizeSavedByUsers(task.savedByUsers).includes(userId);
 }

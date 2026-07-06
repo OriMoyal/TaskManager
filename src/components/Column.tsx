@@ -6,6 +6,8 @@ import { memo } from "react";
 import type { Column as ColumnType } from "../types/Column";
 import type { Task } from "../types/Task";
 import type { ReactionType } from "../utils/taskReactions";
+import { canManageColumn } from "../utils/taskReactions";
+import { useUser } from "../providers/UserProvider";
 import DraggableTaskCard from "./DraggableTaskCard";
 
 interface ColumnProps {
@@ -13,10 +15,11 @@ interface ColumnProps {
   tasks: Task[];
   columns: ColumnType[];
   onEditColumn: (column: ColumnType) => void;
-  onDeleteColumn: (id: string) => void;
+  onDeleteColumn: (column: ColumnType) => void;
   handleEditTask: (data: Task) => void;
   handleDeleteTask: (id: string) => void;
   toggleReaction: (id: string, action: ReactionType) => void;
+  toggleSave: (id: string) => void;
 }
 
 function Column({
@@ -28,7 +31,11 @@ function Column({
   handleEditTask,
   handleDeleteTask,
   toggleReaction,
+  toggleSave,
 }: ColumnProps) {
+  const { user } = useUser();
+  const canManage = canManageColumn(user, column);
+
   const { ref, isDropTarget } = useDroppable({
     id: column.id,
   });
@@ -61,22 +68,24 @@ function Column({
         <Typography variant="h6" component="h2" noWrap>
           {column.title}
         </Typography>
-        <Box>
-          <IconButton
-            size="small"
-            onClick={() => onEditColumn(column)}
-            aria-label="עריכת עמודה"
-          >
-            <EditIcon fontSize="small" />
-          </IconButton>
-          <IconButton
-            size="small"
-            onClick={() => onDeleteColumn(column.id)}
-            aria-label="מחיקת עמודה"
-          >
-            <ClearIcon fontSize="small" sx={{ color: "error.main" }} />
-          </IconButton>
-        </Box>
+        {canManage && (
+          <Box>
+            <IconButton
+              size="small"
+              onClick={() => onEditColumn(column)}
+              aria-label="עריכת עמודה"
+            >
+              <EditIcon fontSize="small" />
+            </IconButton>
+            <IconButton
+              size="small"
+              onClick={() => onDeleteColumn(column)}
+              aria-label="מחיקת עמודה"
+            >
+              <ClearIcon fontSize="small" sx={{ color: "error.main" }} />
+            </IconButton>
+          </Box>
+        )}
       </Box>
 
       <Box
@@ -99,6 +108,7 @@ function Column({
               handleEditTask={handleEditTask}
               handleDeleteTask={handleDeleteTask}
               toggleReaction={toggleReaction}
+              toggleSave={toggleSave}
             />
           ))
         ) : (

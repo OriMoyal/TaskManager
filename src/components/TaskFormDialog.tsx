@@ -12,6 +12,8 @@ import { useForm, Controller } from "react-hook-form";
 import type { Column } from "../types/Column";
 import type { Task } from "../types/Task";
 
+type TaskFormValues = Omit<Task, "id" | "createdAt" | "savedByUsers" | "likes" | "dislikes">;
+
 interface TaskFormDialogProps {
   open: boolean;
   onClose: () => void;
@@ -27,22 +29,39 @@ function TaskFormDialog({
   columns,
   handleSave,
 }: TaskFormDialogProps) {
-  const { control, handleSubmit, reset } = useForm<Task>({
-    defaultValues: initialValues ?? {
-      title: "",
-      description: "",
-      status: "pending",
-      dueDate: new Date(),
-      priority: "medium",
-      column: columns[0]?.id ?? "",
-    },
+  const { control, handleSubmit, reset } = useForm<TaskFormValues>({
+    defaultValues: initialValues
+      ? {
+          title: initialValues.title,
+          description: initialValues.description,
+          status: initialValues.status,
+          dueDate: initialValues.dueDate,
+          priority: initialValues.priority,
+          columnId: initialValues.columnId,
+          assignedUserId: initialValues.assignedUserId ?? "",
+        }
+      : {
+          title: "",
+          description: "",
+          status: "pending",
+          dueDate: new Date(),
+          priority: "medium",
+          columnId: columns[0]?.id ?? "",
+          assignedUserId: "",
+        },
   });
 
-  const onSubmit = (data: Task) => {
-    // הדפסת האובייקט לקונסול כפי שביקשת
-    handleSave(data);
+  const onSubmit = (data: TaskFormValues) => {
+    handleSave({
+      ...data,
+      id: initialValues?.id ?? "",
+      assignedUserId: data.assignedUserId?.trim() || null,
+      savedByUsers: initialValues?.savedByUsers ?? [],
+      likes: initialValues?.likes ?? [],
+      dislikes: initialValues?.dislikes ?? [],
+      createdAt: initialValues?.createdAt ?? new Date(),
+    });
 
-    // איפוס הטופס וסגירה
     reset();
     onClose();
   };
@@ -55,7 +74,6 @@ function TaskFormDialog({
       <form onSubmit={handleSubmit(onSubmit)}>
         <DialogContent dividers>
           <Stack spacing={3}>
-            {/* כותרת המשימה */}
             <Controller
               name="title"
               control={control}
@@ -71,7 +89,6 @@ function TaskFormDialog({
               )}
             />
 
-            {/* תיאור המשימה */}
             <Controller
               name="description"
               control={control}
@@ -87,7 +104,20 @@ function TaskFormDialog({
             />
 
             <Controller
-              name="column"
+              name="assignedUserId"
+              control={control}
+              render={({ field }) => (
+                <TextField
+                  {...field}
+                  label="מזהה משתמש מוקצה (UID)"
+                  fullWidth
+                  helperText="השאר ריק להקצאה אוטומטית למשתמש הנוכחי"
+                />
+              )}
+            />
+
+            <Controller
+              name="columnId"
               control={control}
               rules={{ required: "יש לבחור עמודה" }}
               render={({ field, fieldState: { error } }) => (
@@ -109,7 +139,6 @@ function TaskFormDialog({
             />
 
             <Stack direction="row" spacing={2}>
-              {/* סטטוס */}
               <Controller
                 name="status"
                 control={control}
@@ -122,7 +151,6 @@ function TaskFormDialog({
                 )}
               />
 
-              {/* עדיפות */}
               <Controller
                 name="priority"
                 control={control}
@@ -136,7 +164,6 @@ function TaskFormDialog({
               />
             </Stack>
 
-            {/* תאריך יעד - שימוש ב-Native HTML Date input לצורך הפשטות */}
             <Controller
               name="dueDate"
               control={control}

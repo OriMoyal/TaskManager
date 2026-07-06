@@ -1,32 +1,65 @@
-import { useState, useCallback, useContext } from "react";
+import { useState, useCallback, useContext, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import type { Task } from "../types/Task";
 import { SnackContext } from "../providers/SnackProvider";
 import {
   addTask,
   getTasks,
+  getTasksByColumnIds,
   updateTask,
   deleteTask,
 } from "../services/tasksDataServiceFireBase";
-import { toggleUserReaction } from "../services/taskLikesServiceFireBase";
+import {
+  toggleTaskReaction,
+  toggleTaskSaved,
+} from "../services/taskLikesServiceFireBase";
 import { useUser } from "../providers/UserProvider";
 import {
   computeReactionUpdate,
+  computeSaveUpdate,
   canManageTask,
+  canManageColumn,
   type ReactionType,
 } from "../utils/taskReactions";
+import type { Column } from "../types/Column";
+import ROUTES from "../router/routes";
+import { hasUserSaved } from "../utils/taskReactions";
 
-function useTasks() {
+type SnackContextValue = {
+  raiseSnack: (
+    color: "success" | "error" | "warning" | "info",
+    message: string,
+  ) => void;
+};
+
+function useTasks(columnIds?: string[], columns: Column[] = []) {
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const { raiseSnack } = useContext(SnackContext) as any;
+  const { raiseSnack } = useContext(SnackContext) as SnackContextValue;
   const { user } = useUser();
+  const navigate = useNavigate();
+
+  const filteredTasks = useMemo(() => {
+    if (!columnIds || columnIds.length === 0) return tasks;
+    const columnIdSet = new Set(columnIds);
+    return tasks.filter((task) => columnIdSet.has(task.columnId));
+  }, [tasks, columnIds]);
 
   const handleGetTasks = useCallback(async () => {
+    if (columnIds !== undefined && columnIds.length === 0) {
+      setTasks([]);
+      setIsLoading(false);
+      return;
+    }
+
     setIsLoading(true);
     try {
-      const savedTasks = await getTasks();
+      const savedTasks =
+        columnIds && columnIds.length > 0
+          ? await getTasksByColumnIds(columnIds)
+          : await getTasks();
       setTasks(savedTasks);
     } catch {
       raiseSnack("error", "התרחשה שגיאה בייבוא הנתונים");
@@ -34,32 +67,51 @@ function useTasks() {
     } finally {
       setIsLoading(false);
     }
-  }, [raiseSnack]);
+  }, [columnIds, raiseSnack]);
 
   const handleAddNewTask = useCallback(
-    async (task: Omit<Task, "id" | "createdAt" | "userId" | "likes">) => {
-      if (!user?.uid) {
+    async (
+      task: Omit<
+        Task,
+        | "id"
+        | "createdAt"
+        | "savedByUsers"
+        | "likes"
+        | "dislikes"
+        | "createdByUserId"
+      >,
+    ) => {
+      if (!user?.id) {
         raiseSnack("error", "יש להתחבר כדי ליצור משימה");
         return;
       }
 
-      if (!task.column) {
+      if (!task.columnId) {
         raiseSnack("error", "יש לבחור עמודה למשימה");
+        return;
+      }
+
+      const column = columns.find((c) => c.id === task.columnId);
+      if (!column || !canManageColumn(user, column)) {
+        raiseSnack("error", "אין הרשאה ליצור משימה בעמודה זו");
         return;
       }
 
       const newTaskData = {
         ...task,
-        userId: user.uid,
+        assignedUserId: task.assignedUserId ?? user.id,
+        savedByUsers: [],
+        likes: [],
+        dislikes: [],
       };
 
       try {
         const newId = await addTask(newTaskData);
         const newTask: Task = {
           ...newTaskData,
+          createdByUserId: user.id,
           id: newId,
           createdAt: new Date(),
-          likes: { like: [], dislike: [] },
         };
         setTasks((prev) => [...prev, newTask]);
         raiseSnack("success", "משימה חדשה התווספה בהצלחה");
@@ -67,18 +119,18 @@ function useTasks() {
         raiseSnack("error", "התרחשה שגיאה ביצירת המשימה");
       }
     },
-    [raiseSnack, user],
+    [raiseSnack, user, columns],
   );
 
   const moveTaskToColumn = useCallback(
-    (taskId: string, columnId: string) => {
-      if (!user?.uid) {
+    (taskId: string, nextColumnId: string) => {
+      if (!user?.id) {
         raiseSnack("error", "יש להתחבר כדי לעדכן משימה");
         return;
       }
 
       const task = tasks.find((t) => t.id === taskId);
-      if (!task || task.column === columnId) return;
+      if (!task || task.columnId === nextColumnId) return;
 
       if (!canManageTask(user, task)) {
         raiseSnack("error", "אין הרשאה לעדכן משימה זו");
@@ -86,10 +138,12 @@ function useTasks() {
       }
 
       setTasks((prev) =>
-        prev.map((t) => (t.id === taskId ? { ...t, column: columnId } : t)),
+        prev.map((t) =>
+          t.id === taskId ? { ...t, columnId: nextColumnId } : t,
+        ),
       );
 
-      updateTask(taskId, { column: columnId }).catch(() => {
+      updateTask(taskId, { columnId: nextColumnId }).catch(() => {
         raiseSnack("error", "שגיאה בשמירת מיקום המשימה");
         handleGetTasks();
       });
@@ -99,7 +153,7 @@ function useTasks() {
 
   const handleEditTask = useCallback(
     async (task: Task) => {
-      if (!user?.uid) {
+      if (!user?.id) {
         raiseSnack("error", "יש להתחבר כדי לערוך משימה");
         return;
       }
@@ -111,8 +165,12 @@ function useTasks() {
         ...(existing ?? task),
         ...task,
         id: task.id,
-        likes: existing?.likes ?? task.likes ?? { like: [], dislike: [] },
-        userId: existing?.userId ?? task.userId,
+        savedByUsers: existing?.savedByUsers ?? task.savedByUsers ?? [],
+        likes: existing?.likes ?? task.likes ?? [],
+        dislikes: existing?.dislikes ?? task.dislikes ?? [],
+        createdByUserId: existing?.createdByUserId ?? task.createdByUserId,
+        assignedUserId:
+          task.assignedUserId === "" ? null : task.assignedUserId,
         createdAt: existing?.createdAt ?? task.createdAt ?? new Date(),
       };
 
@@ -125,7 +183,10 @@ function useTasks() {
         const {
           id: _taskId,
           createdAt: _createdAt,
+          savedByUsers: _savedByUsers,
           likes: _likes,
+          dislikes: _dislikes,
+          createdByUserId: _createdByUserId,
           ...updateData
         } = mergedTask;
         await updateTask(task.id, updateData);
@@ -142,7 +203,7 @@ function useTasks() {
 
   const handleDeleteTask = useCallback(
     async (id: string) => {
-      if (!user?.uid) {
+      if (!user?.id) {
         raiseSnack("error", "יש להתחבר כדי למחוק משימה");
         return;
       }
@@ -166,9 +227,50 @@ function useTasks() {
     [raiseSnack, user, tasks],
   );
 
+  const toggleSave = useCallback(
+    async (taskId: string) => {
+      if (!user?.id) {
+        raiseSnack("error", "יש להתחבר כדי לשמור משימה");
+        return;
+      }
+
+      let previousTask: Task | undefined;
+      let wasSaved = false;
+
+      setTasks((prev) => {
+        const task = prev.find((t) => t.id === taskId);
+        if (!task) return prev;
+
+        previousTask = task;
+        wasSaved = hasUserSaved(task, user.id);
+        const { savedByUsers } = computeSaveUpdate(task, user.id);
+        return prev.map((t) => (t.id === taskId ? { ...t, savedByUsers } : t));
+      });
+
+      try {
+        const savedByUsers = await toggleTaskSaved(taskId, user.id);
+        setTasks((prev) =>
+          prev.map((t) => (t.id === taskId ? { ...t, savedByUsers } : t)),
+        );
+
+        if (!wasSaved && savedByUsers.includes(user.id)) {
+          navigate(`${ROUTES.PERSONAL}?tab=saved`);
+        }
+      } catch {
+        if (previousTask) {
+          setTasks((prev) =>
+            prev.map((t) => (t.id === taskId ? previousTask! : t)),
+          );
+        }
+        raiseSnack("error", "שגיאה בשמירת המשימה");
+      }
+    },
+    [raiseSnack, user, navigate],
+  );
+
   const toggleReaction = useCallback(
     async (taskId: string, action: ReactionType) => {
-      if (!user?.uid) {
+      if (!user?.id) {
         raiseSnack("error", "יש להתחבר כדי להגיב למשימה");
         return;
       }
@@ -180,15 +282,22 @@ function useTasks() {
         if (!task) return prev;
 
         previousTask = task;
-        const { likes } = computeReactionUpdate(task, user.uid, action);
-
-        return prev.map((t) => (t.id === taskId ? { ...t, likes } : t));
+        const { likes, dislikes } = computeReactionUpdate(task, user.id, action);
+        return prev.map((t) =>
+          t.id === taskId ? { ...t, likes, dislikes } : t,
+        );
       });
 
       try {
-        const likes = await toggleUserReaction(taskId, user.uid, action);
+        const { likes, dislikes } = await toggleTaskReaction(
+          taskId,
+          user.id,
+          action,
+        );
         setTasks((prev) =>
-          prev.map((t) => (t.id === taskId ? { ...t, likes } : t)),
+          prev.map((t) =>
+            t.id === taskId ? { ...t, likes, dislikes } : t,
+          ),
         );
       } catch {
         if (previousTask) {
@@ -203,11 +312,13 @@ function useTasks() {
   );
 
   return {
-    tasks,
+    tasks: filteredTasks,
+    allTasks: tasks,
     handleAddNewTask,
     handleEditTask,
     handleDeleteTask,
     handleGetTasks,
+    toggleSave,
     toggleReaction,
     moveTaskToColumn,
     isLoading,

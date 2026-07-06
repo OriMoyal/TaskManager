@@ -1,16 +1,14 @@
-export type TaskLikes = {
-  like: string[];
-  dislike: string[];
-};
-
 export type Task = {
   id: string;
+  columnId: string;
   title: string;
   description: string;
-  userId: string;
+  assignedUserId: string | null;
+  createdByUserId: string;
+  savedByUsers: string[];
+  likes: string[];
+  dislikes: string[];
   createdAt: Date | { seconds: number; nanoseconds: number };
-  likes: TaskLikes;
-  column: string;
   status: "completed" | "pending" | "in-progress";
   dueDate: Date | { seconds: number; nanoseconds: number };
   priority: "high" | "medium" | "low";

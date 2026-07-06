@@ -5,44 +5,60 @@ import {
   Button,
   Box,
   IconButton,
+  Drawer,
+  List,
+  ListItem,
+  ListItemButton,
+  ListItemText,
 } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import NavItem from "../../router/NavItem";
 import ROUTES from "../../router/routes";
-import { useNavigate } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
   ProjectThemeContext,
   type ThemeContextType,
 } from "../../providers/ProjectThemeProvider";
 import { Brightness4, Brightness7 } from "@mui/icons-material";
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { useUser } from "../../providers/UserProvider";
+
+const MOBILE_NAV_ITEMS = [
+  { to: ROUTES.BOARDS, label: "Boards" },
+  { to: ROUTES.PERSONAL, label: "Personal" },
+];
 
 function Header() {
   const navigate = useNavigate();
+  const [mobileOpen, setMobileOpen] = useState(false);
   const { isDark, toggleMode } = useContext(
     ProjectThemeContext,
   ) as ThemeContextType;
   const { user, logout } = useUser();
 
+  const closeMobileMenu = () => setMobileOpen(false);
+
   return (
     <AppBar position="sticky" elevation={0}>
       <Toolbar sx={{ justifyContent: "space-between", gap: 2 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <IconButton
-            size="large"
-            edge="start"
-            color="inherit"
-            aria-label="menu"
-            sx={{ display: { xs: "inline-flex", md: "none" } }}
-          >
-            <MenuIcon />
-          </IconButton>
+          {user && (
+            <IconButton
+              size="large"
+              edge="start"
+              color="inherit"
+              aria-label="open navigation menu"
+              onClick={() => setMobileOpen(true)}
+              sx={{ display: { xs: "inline-flex", md: "none" } }}
+            >
+              <MenuIcon />
+            </IconButton>
+          )}
           <Typography
             variant="h6"
             component="div"
             sx={{ fontWeight: 700, cursor: "pointer", letterSpacing: "-0.03em" }}
-            onClick={() => navigate(ROUTES.HOME)}
+            onClick={() => navigate(ROUTES.BOARDS)}
           >
             Task
             <Box component="span" sx={{ color: "primary.main" }}>
@@ -52,11 +68,12 @@ function Header() {
         </Box>
 
         <Box sx={{ display: "flex", alignItems: "center" }}>
-          <Box sx={{ display: { xs: "none", md: "flex" } }}>
-            <NavItem to={ROUTES.HOME} label="Home" />
-            <NavItem to={ROUTES.ABOUT} label="About" />
-            <NavItem to={ROUTES.CONTACT} label="Contact" />
-          </Box>
+          {user && (
+            <Box sx={{ display: { xs: "none", md: "flex" } }}>
+              <NavItem to={ROUTES.BOARDS} label="Boards" />
+              <NavItem to={ROUTES.PERSONAL} label="Personal" />
+            </Box>
+          )}
 
           {user ? (
             <Button
@@ -93,6 +110,30 @@ function Header() {
           </IconButton>
         </Box>
       </Toolbar>
+
+      <Drawer
+        anchor="left"
+        open={mobileOpen}
+        onClose={closeMobileMenu}
+        sx={{ display: { xs: "block", md: "none" } }}
+        ModalProps={{ keepMounted: true }}
+      >
+        <Box
+          sx={{ width: 260, pt: 2 }}
+          role="presentation"
+          onClick={closeMobileMenu}
+        >
+          <List>
+            {MOBILE_NAV_ITEMS.map((item) => (
+              <ListItem key={item.to} disablePadding>
+                <ListItemButton component={NavLink} to={item.to}>
+                  <ListItemText primary={item.label} />
+                </ListItemButton>
+              </ListItem>
+            ))}
+          </List>
+        </Box>
+      </Drawer>
     </AppBar>
   );
 }

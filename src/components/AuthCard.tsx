@@ -36,8 +36,7 @@ function AuthCard({
           variant="h5"
           component="h1"
           gutterBottom
-          fontWeight={700}
-          color="primary.dark"
+          sx={{ fontWeight: 700, color: "primary.dark" }}
         >
           {title}
         </Typography>

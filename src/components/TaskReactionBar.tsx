@@ -4,38 +4,51 @@ import ThumbUpIcon from "@mui/icons-material/ThumbUp";
 import ThumbUpOutlinedIcon from "@mui/icons-material/ThumbUpOutlined";
 import ThumbDownIcon from "@mui/icons-material/ThumbDown";
 import ThumbDownOutlinedIcon from "@mui/icons-material/ThumbDownOutlined";
+import BookmarkIcon from "@mui/icons-material/Bookmark";
+import BookmarkBorderIcon from "@mui/icons-material/BookmarkBorder";
 import type { Task } from "../types/Task";
 import type { ReactionType } from "../utils/taskReactions";
 import {
   hasUserDisliked,
   hasUserLiked,
+  hasUserSaved,
 } from "../utils/taskReactions";
 
 interface TaskReactionBarProps {
   task: Task;
   userId?: string;
-  onToggle: (taskId: string, action: ReactionType) => void;
+  onToggleReaction: (taskId: string, action: ReactionType) => void;
+  onToggleSave: (taskId: string) => void;
   disabled?: boolean;
 }
 
 function TaskReactionBar({
   task,
   userId,
-  onToggle,
+  onToggleReaction,
+  onToggleSave,
   disabled = false,
 }: TaskReactionBarProps) {
   const liked = userId ? hasUserLiked(task, userId) : false;
   const disliked = userId ? hasUserDisliked(task, userId) : false;
-  const likesCount = task.likes?.like?.length ?? 0;
-  const dislikesCount = task.likes?.dislike?.length ?? 0;
+  const saved = userId ? hasUserSaved(task, userId) : false;
+  const likesCount = task.likes?.length ?? 0;
+  const dislikesCount = task.dislikes?.length ?? 0;
+  const savedCount = task.savedByUsers?.length ?? 0;
 
-  const handleClick = (
+  const handleReactionClick = (
     event: MouseEvent,
     action: ReactionType,
   ) => {
     event.stopPropagation();
     if (!userId || disabled) return;
-    onToggle(task.id, action);
+    onToggleReaction(task.id, action);
+  };
+
+  const handleSaveClick = (event: MouseEvent) => {
+    event.stopPropagation();
+    if (!userId || disabled) return;
+    onToggleSave(task.id);
   };
 
   return (
@@ -43,50 +56,98 @@ function TaskReactionBar({
       sx={{
         display: "flex",
         alignItems: "center",
-        gap: 0.5,
+        gap: 1,
+        flexWrap: "wrap",
       }}
       onClick={(e) => e.stopPropagation()}
     >
-      <Tooltip title={liked ? "הסר לייק" : "לייק"}>
-        <span>
-          <IconButton
-            size="small"
-            disabled={!userId || disabled}
-            onClick={(e) => handleClick(e, "like")}
-            aria-label="Like task"
-            aria-pressed={liked}
-            color={liked ? "primary" : "default"}
-          >
-            {liked ? <ThumbUpIcon fontSize="small" /> : <ThumbUpOutlinedIcon fontSize="small" />}
-          </IconButton>
-        </span>
-      </Tooltip>
-      <Typography variant="body2" color="text.secondary" sx={{ minWidth: 16 }}>
-        {likesCount}
-      </Typography>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: 0.25,
+          px: 0.5,
+          borderRadius: 2,
+          bgcolor: "action.hover",
+        }}
+      >
+        <Tooltip title={liked ? "הסר לייק" : "לייק"}>
+          <span>
+            <IconButton
+              size="small"
+              disabled={!userId || disabled}
+              onClick={(e) => handleReactionClick(e, "like")}
+              aria-label="Like task"
+              aria-pressed={liked}
+              color={liked ? "error" : "default"}
+            >
+              {liked ? (
+                <ThumbUpIcon fontSize="small" />
+              ) : (
+                <ThumbUpOutlinedIcon fontSize="small" />
+              )}
+            </IconButton>
+          </span>
+        </Tooltip>
+        <Typography variant="body2" color="text.secondary" sx={{ minWidth: 12 }}>
+          {likesCount}
+        </Typography>
 
-      <Tooltip title={disliked ? "הסר דיסלייק" : "דיסלייק"}>
-        <span>
-          <IconButton
-            size="small"
-            disabled={!userId || disabled}
-            onClick={(e) => handleClick(e, "dislike")}
-            aria-label="Dislike task"
-            aria-pressed={disliked}
-            color={disliked ? "warning" : "default"}
-            sx={{ ml: 0.5 }}
-          >
-            {disliked ? (
-              <ThumbDownIcon fontSize="small" />
-            ) : (
-              <ThumbDownOutlinedIcon fontSize="small" />
-            )}
-          </IconButton>
-        </span>
-      </Tooltip>
-      <Typography variant="body2" color="text.secondary" sx={{ minWidth: 16 }}>
-        {dislikesCount}
-      </Typography>
+        <Tooltip title={disliked ? "הסר דיסלייק" : "דיסלייק"}>
+          <span>
+            <IconButton
+              size="small"
+              disabled={!userId || disabled}
+              onClick={(e) => handleReactionClick(e, "dislike")}
+              aria-label="Dislike task"
+              aria-pressed={disliked}
+              color={disliked ? "warning" : "default"}
+            >
+              {disliked ? (
+                <ThumbDownIcon fontSize="small" />
+              ) : (
+                <ThumbDownOutlinedIcon fontSize="small" />
+              )}
+            </IconButton>
+          </span>
+        </Tooltip>
+        <Typography variant="body2" color="text.secondary" sx={{ minWidth: 12 }}>
+          {dislikesCount}
+        </Typography>
+      </Box>
+
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: 0.25,
+          px: 0.5,
+          borderRadius: 2,
+          bgcolor: "primary.light",
+        }}
+      >
+        <Tooltip title={saved ? "הסר שמירה" : "שמור משימה"}>
+          <span>
+            <IconButton
+              size="small"
+              disabled={!userId || disabled}
+              onClick={handleSaveClick}
+              aria-label="Save task"
+              aria-pressed={saved}
+              color={saved ? "primary" : "default"}
+            >
+              {saved ? (
+                <BookmarkIcon fontSize="small" />
+              ) : (
+                <BookmarkBorderIcon fontSize="small" />
+              )}
+            </IconButton>
+          </span>
+        </Tooltip>
+        <Typography variant="body2" color="text.secondary" sx={{ minWidth: 12 }}>
+          {savedCount}
+        </Typography>
+      </Box>
     </Box>
   );
 }

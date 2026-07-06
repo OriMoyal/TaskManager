@@ -51,20 +51,28 @@ function getComponents(isDark: boolean): ThemeOptions["components"] {
       defaultProps: { disableElevation: true },
       styleOverrides: {
         root: { borderRadius: 12, padding: "9px 22px" },
-        containedPrimary: {
-          background: "linear-gradient(135deg, #FFD54F 0%, #F5B800 100%)",
-          color: "#1A1A1A",
-          boxShadow: "0 4px 14px rgba(245, 184, 0, 0.35)",
-          "&:hover": {
-            background: "linear-gradient(135deg, #FFE082 0%, #FFC107 100%)",
-            boxShadow: "0 6px 20px rgba(245, 184, 0, 0.45)",
+      },
+      variants: [
+        {
+          props: { variant: "contained", color: "primary" },
+          style: {
+            background: "linear-gradient(135deg, #FFD54F 0%, #F5B800 100%)",
+            color: "#1A1A1A",
+            boxShadow: "0 4px 14px rgba(245, 184, 0, 0.35)",
+            "&:hover": {
+              background: "linear-gradient(135deg, #FFE082 0%, #FFC107 100%)",
+              boxShadow: "0 6px 20px rgba(245, 184, 0, 0.45)",
+            },
           },
         },
-        outlinedPrimary: {
-          borderWidth: 2,
-          "&:hover": { borderWidth: 2 },
+        {
+          props: { variant: "outlined", color: "primary" },
+          style: {
+            borderWidth: 2,
+            "&:hover": { borderWidth: 2 },
+          },
         },
-      },
+      ],
     },
     MuiPaper: {
       styleOverrides: {

@@ -46,18 +46,27 @@ const userSchema = Joi.object({
   }),
 });
 
+type RegisterForm = {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  address: string;
+};
+
 function RegisterPage() {
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm({
+  } = useForm<RegisterForm>({
     resolver: joiResolver(userSchema),
   });
 
   const { signup, user } = useUser();
 
-  const onSubmit = (data: any) => {
+  const onSubmit = (data: RegisterForm) => {
     signup(data);
   };
 

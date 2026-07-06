@@ -3,15 +3,17 @@ import type { Column } from "../types/Column";
 import { SnackContext } from "../providers/SnackProvider";
 import {
   addColumn,
-  getColumns,
+  getColumnsByBoardId,
   updateColumn,
   deleteColumn,
 } from "../services/columnsDataServiceFireBase";
-import { getTasks } from "../services/tasksDataServiceFireBase";
+import { getTasksByColumnIds } from "../services/tasksDataServiceFireBase";
 import { useUser } from "../providers/UserProvider";
+import { canManageColumn } from "../utils/taskReactions";
 
-function useColumns() {
+function useColumns(boardId: string, boardOwnerId?: string) {
   const [columns, setColumns] = useState<Column[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const { raiseSnack } = useContext(SnackContext) as {
     raiseSnack: (
       color: "success" | "error" | "warning" | "info",
@@ -21,25 +23,40 @@ function useColumns() {
   const { user } = useUser();
 
   const handleGetColumns = useCallback(async () => {
+    if (!boardId) {
+      setColumns([]);
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
     try {
-      const savedColumns = await getColumns();
+      const savedColumns = await getColumnsByBoardId(boardId);
       setColumns(savedColumns);
     } catch {
       raiseSnack("error", "התרחשה שגיאה בייבוא העמודות");
+    } finally {
+      setIsLoading(false);
     }
-  }, [raiseSnack]);
+  }, [boardId, raiseSnack]);
 
   const handleAddColumn = useCallback(
     async (column: Pick<Column, "title">) => {
-      if (!user?.uid) {
+      if (!user?.id) {
         raiseSnack("error", "יש להתחבר כדי ליצור עמודה");
+        return;
+      }
+
+      if (!boardId || !boardOwnerId || user.id !== boardOwnerId) {
+        raiseSnack("error", "אין הרשאה ליצור עמודה בלוח זה");
         return;
       }
 
       const columnData = {
         title: column.title,
         order: columns.length,
-        userId: user.uid,
+        boardId,
+        createdByUserId: user.id,
       };
 
       try {
@@ -51,16 +68,23 @@ function useColumns() {
         raiseSnack("error", "התרחשה שגיאה ביצירת העמודה");
       }
     },
-    [raiseSnack, user, columns.length],
+    [boardId, boardOwnerId, columns.length, raiseSnack, user],
   );
 
   const handleEditColumn = useCallback(
     async (column: Column) => {
+      if (!canManageColumn(user, column)) {
+        raiseSnack("error", "אין הרשאה לערוך עמודה זו");
+        return;
+      }
+
       if (!column.id) return;
 
       try {
-        const { id, ...updateData } = column;
-        await updateColumn(id, updateData);
+        await updateColumn(column.id, {
+          title: column.title,
+          order: column.order,
+        });
         setColumns((prev) =>
           prev.map((c) => (c.id === column.id ? column : c)),
         );
@@ -69,32 +93,36 @@ function useColumns() {
         raiseSnack("error", "שגיאה בעריכת העמודה");
       }
     },
-    [raiseSnack],
+    [raiseSnack, user],
   );
 
   const handleDeleteColumn = useCallback(
-    async (id: string) => {
-      if (!user?.uid) return;
+    async (column: Column) => {
+      if (!canManageColumn(user, column)) {
+        raiseSnack("error", "אין הרשאה למחוק עמודה זו");
+        return;
+      }
 
       try {
-        const tasks = await getTasks();
-        if (tasks.some((t) => t.column === id)) {
+        const tasks = await getTasksByColumnIds([column.id]);
+        if (tasks.length > 0) {
           raiseSnack("warning", "לא ניתן למחוק עמודה שמכילה משימות");
           return;
         }
 
-        await deleteColumn(id);
-        setColumns((prev) => prev.filter((c) => c.id !== id));
+        await deleteColumn(column.id);
+        setColumns((prev) => prev.filter((c) => c.id !== column.id));
         raiseSnack("success", "עמודה נמחקה בהצלחה");
       } catch {
         raiseSnack("error", "שגיאה במחיקת העמודה");
       }
     },
-    [raiseSnack, user?.uid],
+    [raiseSnack, user],
   );
 
   return {
     columns,
+    isLoading,
     handleGetColumns,
     handleAddColumn,
     handleEditColumn,

@@ -74,10 +74,12 @@ const AboutPage: React.FC = () => {
 
                   <ListItemText
                     primary={feature}
-                    primaryTypographyProps={{
-                      sx: {
-                        color: "text.primary",
-                        fontWeight: 500,
+                    slotProps={{
+                      primary: {
+                        sx: {
+                          color: "text.primary",
+                          fontWeight: 500,
+                        },
                       },
                     }}
                   />

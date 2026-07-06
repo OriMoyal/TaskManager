@@ -1,83 +1,66 @@
-import {
-  getFirestore,
-  collection,
-  getDocs,
-  doc,
-  getDoc,
-  setDoc,
-  deleteDoc,
-} from "firebase/firestore";
+import { getFirestore, doc, getDoc, updateDoc } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 import app from "../config/firebase";
-import type { TaskLikes } from "../types/Task";
-import type { TaskUserReaction } from "../types/TaskLike";
-import type { ReactionType } from "../utils/taskReactions";
+import {
+  computeReactionUpdate,
+  normalizeDislikes,
+  normalizeLikes,
+  normalizeSavedByUsers,
+  type ReactionType,
+} from "../utils/taskReactions";
 
 const db = getFirestore(app);
 
-function likesCollection(taskId: string) {
-  return collection(db, "tasks", taskId, "likes");
-}
-
-function likeDocRef(taskId: string, userId: string) {
-  return doc(db, "tasks", taskId, "likes", userId);
-}
-
-function assertAuthenticatedUser(expectedUid: string): void {
-  const currentUid = getAuth(app).currentUser?.uid;
-  if (!currentUid || currentUid !== expectedUid) {
+function assertAuthenticatedUser(expectedUserId: string): void {
+  const currentUserId = getAuth(app).currentUser?.uid;
+  if (!currentUserId || currentUserId !== expectedUserId) {
     throw new Error("Unauthorized: user must be authenticated");
   }
 }
 
-export async function getLikesForTask(taskId: string): Promise<TaskLikes> {
-  const empty: TaskLikes = { like: [], dislike: [] };
+export async function toggleTaskSaved(
+  taskId: string,
+  userId: string,
+): Promise<string[]> {
+  assertAuthenticatedUser(userId);
 
-  try {
-    const snapshot = await getDocs(likesCollection(taskId));
-    const likes: TaskLikes = { like: [], dislike: [] };
+  const taskRef = doc(db, "tasks", taskId);
+  const taskSnap = await getDoc(taskRef);
 
-    snapshot.docs.forEach((docSnap) => {
-      const reaction = docSnap.data().reaction as TaskUserReaction;
-      if (reaction === "like") {
-        likes.like.push(docSnap.id);
-      } else if (reaction === "dislike") {
-        likes.dislike.push(docSnap.id);
-      }
-    });
-
-    return likes;
-  } catch {
-    return empty;
+  if (!taskSnap.exists()) {
+    throw new Error("Task not found");
   }
+
+  const savedByUsers = normalizeSavedByUsers(taskSnap.data().savedByUsers);
+  const nextSavedByUsers = savedByUsers.includes(userId)
+    ? savedByUsers.filter((id) => id !== userId)
+    : [...savedByUsers, userId];
+
+  await updateDoc(taskRef, { savedByUsers: nextSavedByUsers });
+  return nextSavedByUsers;
 }
 
-export async function toggleUserReaction(
+export async function toggleTaskReaction(
   taskId: string,
   userId: string,
   action: ReactionType,
-): Promise<TaskLikes> {
+): Promise<{ likes: string[]; dislikes: string[] }> {
   assertAuthenticatedUser(userId);
 
-  const userLikeRef = likeDocRef(taskId, userId);
-  const userLikeSnap = await getDoc(userLikeRef);
-  const currentReaction = userLikeSnap.exists()
-    ? (userLikeSnap.data().reaction as TaskUserReaction)
-    : null;
+  const taskRef = doc(db, "tasks", taskId);
+  const taskSnap = await getDoc(taskRef);
 
-  let nextReaction: TaskUserReaction | null = null;
-
-  if (action === "like") {
-    nextReaction = currentReaction === "like" ? null : "like";
-  } else {
-    nextReaction = currentReaction === "dislike" ? null : "dislike";
+  if (!taskSnap.exists()) {
+    throw new Error("Task not found");
   }
 
-  if (nextReaction === null) {
-    await deleteDoc(userLikeRef);
-  } else {
-    await setDoc(userLikeRef, { reaction: nextReaction });
-  }
+  const data = taskSnap.data();
+  const currentTask = {
+    likes: normalizeLikes(data.likes),
+    dislikes: normalizeDislikes(data.dislikes),
+  };
+  const next = computeReactionUpdate(currentTask, userId, action);
 
-  return getLikesForTask(taskId);
+  await updateDoc(taskRef, next);
+  return next;
 }

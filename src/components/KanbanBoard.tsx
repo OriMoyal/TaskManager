@@ -12,10 +12,11 @@ interface KanbanBoardProps {
   columnIds: Set<string>;
   onMoveTask: (taskId: string, columnId: string) => void;
   onEditColumn: (column: ColumnType) => void;
-  onDeleteColumn: (id: string) => void;
+  onDeleteColumn: (column: ColumnType) => void;
   handleEditTask: (data: Task) => void;
   handleDeleteTask: (id: string) => void;
   toggleReaction: (taskId: string, action: ReactionType) => void;
+  toggleSave: (taskId: string) => void;
 }
 
 function KanbanBoard({
@@ -28,6 +29,7 @@ function KanbanBoard({
   handleEditTask,
   handleDeleteTask,
   toggleReaction,
+  toggleSave,
 }: KanbanBoardProps) {
   return (
     <DragDropProvider
@@ -61,13 +63,14 @@ function KanbanBoard({
           <Column
             key={column.id}
             column={column}
-            tasks={tasks.filter((t) => t.column === column.id)}
+            tasks={tasks.filter((t) => t.columnId === column.id)}
             columns={columns}
             onEditColumn={onEditColumn}
             onDeleteColumn={onDeleteColumn}
             handleEditTask={handleEditTask}
             handleDeleteTask={handleDeleteTask}
             toggleReaction={toggleReaction}
+            toggleSave={toggleSave}
           />
         ))}
       </Box>

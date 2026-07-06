@@ -4,7 +4,7 @@ import { joiResolver } from "@hookform/resolvers/joi";
 import Joi from "joi";
 import { useUser } from "../providers/UserProvider";
 import ROUTES from "../router/routes";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import AuthCard from "../components/AuthCard";
 
 const loginSchema = Joi.object({
@@ -21,22 +21,31 @@ const loginSchema = Joi.object({
   }),
 });
 
+type LoginForm = {
+  email: string;
+  password: string;
+};
+
 function LoginPage() {
+  const location = useLocation();
+  const from =
+    (location.state as { from?: string } | null)?.from ?? ROUTES.HOME;
+
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm({
+  } = useForm<LoginForm>({
     resolver: joiResolver(loginSchema),
   });
   const { login, user } = useUser();
 
-  const onSubmit = async (data: any) => {
+  const onSubmit = async (data: LoginForm) => {
     await login(data.email, data.password);
   };
 
   if (user) {
-    return <Navigate to={ROUTES.HOME} replace />;
+    return <Navigate to={from} replace />;
   }
 
   return (

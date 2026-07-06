@@ -53,8 +53,9 @@ function UserProvider({ children }: { children: ReactNode }) {
 
       try {
         const newUser = await createUserDocument({
-          uid: userCredential.user.uid,
+          id: userCredential.user.uid,
           email: userCredential.user.email || email,
+          displayName: `${firstName} ${lastName}`.trim(),
           role: "user",
           firstName,
           lastName,
@@ -98,7 +99,7 @@ function UserProvider({ children }: { children: ReactNode }) {
           currentUser.uid,
           currentUser.email || "",
         );
-        setUser(userData);
+        setUser({ ...userData, id: currentUser.uid });
       } catch (error) {
         console.error("Failed to load user:", error);
         setUser(null);

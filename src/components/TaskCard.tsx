@@ -27,6 +27,7 @@ interface TaskProps {
   handleEditTask: (data: Task) => void;
   handleDeleteTask: (id: string) => void;
   toggleReaction: (id: string, action: ReactionType) => void;
+  toggleSave: (id: string) => void;
 }
 
 function TaskCard({
@@ -35,6 +36,7 @@ function TaskCard({
   handleEditTask,
   handleDeleteTask,
   toggleReaction,
+  toggleSave,
 }: TaskProps) {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
@@ -78,8 +80,9 @@ function TaskCard({
       <CardActions sx={{ justifyContent: "space-between", px: 2, pb: 1.5 }}>
         <TaskReactionBar
           task={task}
-          userId={user?.uid}
-          onToggle={toggleReaction}
+          userId={user?.id}
+          onToggleReaction={toggleReaction}
+          onToggleSave={toggleSave}
         />
 
         {canManage && (
