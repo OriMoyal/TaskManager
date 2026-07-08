@@ -37,16 +37,33 @@ export function isResourceOwner(
   return Boolean(user?.id && ownerId && user.id === ownerId);
 }
 
+export function isAdmin(user: User | null): boolean {
+  return user?.role === "admin";
+}
+
 export function canManageBoard(user: User | null, board: Board): boolean {
-  return isResourceOwner(user, resolveOwnerId(board.createdByUserId));
+  return (
+    isAdmin(user) ||
+    isResourceOwner(user, resolveOwnerId(board.createdByUserId))
+  );
 }
 
 export function canManageColumn(user: User | null, column: Column): boolean {
-  return isResourceOwner(user, resolveOwnerId(column.createdByUserId));
+  return (
+    isAdmin(user) ||
+    isResourceOwner(user, resolveOwnerId(column.createdByUserId))
+  );
+}
+
+export function canCreateTaskInColumn(user: User | null, column: Column): boolean {
+  return isAdmin(user) || canManageColumn(user, column);
 }
 
 export function canManageTask(user: User | null, task: Task): boolean {
-  return isResourceOwner(user, resolveOwnerId(task.createdByUserId));
+  return (
+    isAdmin(user) ||
+    isResourceOwner(user, resolveOwnerId(task.createdByUserId))
+  );
 }
 
 export function computeSaveUpdate(

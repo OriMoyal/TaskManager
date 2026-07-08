@@ -1,4 +1,4 @@
-import { Box, Button, TextField } from "@mui/material";
+import { Box, Button, TextField, Alert } from "@mui/material";
 import { useForm } from "react-hook-form";
 import { joiResolver } from "@hookform/resolvers/joi";
 import Joi from "joi";
@@ -30,6 +30,9 @@ function LoginPage() {
   const location = useLocation();
   const from =
     (location.state as { from?: string } | null)?.from ?? ROUTES.HOME;
+  const blocked = Boolean(
+    (location.state as { blocked?: boolean } | null)?.blocked,
+  );
 
   const {
     register,
@@ -50,6 +53,11 @@ function LoginPage() {
 
   return (
     <AuthCard title="ברוכים השבים" subtitle="התחברו לניהול המשימות שלכם">
+      {blocked && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          החשבון שלך חסום. פנה למנהל המערכת.
+        </Alert>
+      )}
       <form onSubmit={handleSubmit(onSubmit)}>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           <TextField

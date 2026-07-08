@@ -9,7 +9,7 @@ import {
 } from "../services/columnsDataServiceFireBase";
 import { getTasksByColumnIds } from "../services/tasksDataServiceFireBase";
 import { useUser } from "../providers/UserProvider";
-import { canManageColumn } from "../utils/taskReactions";
+import { canManageColumn, isAdmin } from "../utils/taskReactions";
 
 function useColumns(boardId: string, boardOwnerId?: string) {
   const [columns, setColumns] = useState<Column[]>([]);
@@ -47,7 +47,12 @@ function useColumns(boardId: string, boardOwnerId?: string) {
         return;
       }
 
-      if (!boardId || !boardOwnerId || user.id !== boardOwnerId) {
+      if (!boardId || !boardOwnerId) {
+        raiseSnack("error", "לא נמצא לוח ליצירת עמודה");
+        return;
+      }
+
+      if (!isAdmin(user) && user.id !== boardOwnerId) {
         raiseSnack("error", "אין הרשאה ליצור עמודה בלוח זה");
         return;
       }

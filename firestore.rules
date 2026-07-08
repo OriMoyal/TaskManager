@@ -11,6 +11,18 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    function currentUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && currentUserData().get('role', 'user') == 'admin';
+    }
+
+    function isNotBlocked() {
+      return isAuthenticated() && currentUserData().get('blocked', false) == false;
+    }
+
     function boardExists(boardId) {
       return exists(/databases/$(database)/documents/boards/$(boardId));
     }
@@ -39,32 +51,66 @@ service cloud.firestore {
         .hasOnly(['likes', 'dislikes', 'savedByUsers']);
     }
 
+    function isBootstrapAdminEmail() {
+      return isAuthenticated() &&
+        request.auth.token.email == 'orimoyal@gmail.com';
+    }
+
+    function isBootstrapAdminPromotion(userId) {
+      return isOwner(userId) &&
+        isBootstrapAdminEmail() &&
+        resource.data.get('role', 'user') == 'user' &&
+        request.resource.data.role == 'admin' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']);
+    }
+
     match /users/{userId} {
-      allow read, create, update, delete: if isOwner(userId);
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) &&
+        request.resource.data.role == 'user' &&
+        (!('blocked' in request.resource.data) || request.resource.data.blocked == false);
+      allow update: if isAuthenticated() && (
+        (isOwner(userId) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'blocked']))
+        ||
+        isBootstrapAdminPromotion(userId)
+        ||
+        (isAdmin() && userId != request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['blocked']) &&
+          request.resource.data.blocked is bool)
+      );
+      allow delete: if isOwner(userId);
     }
 
     match /boards/{boardId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() &&
+      allow read: if isAuthenticated() && isNotBlocked();
+      allow create: if isNotBlocked() &&
         request.resource.data.createdByUserId == request.auth.uid &&
         request.resource.data.title is string;
-      allow update, delete: if isResourceCreator(resource.data);
+      allow update, delete: if isNotBlocked() && (
+        isResourceCreator(resource.data) ||
+        isAdmin()
+      );
     }
 
     match /columns/{columnId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() &&
+      allow read: if isAuthenticated() && isNotBlocked();
+      allow create: if isNotBlocked() &&
         request.resource.data.createdByUserId == request.auth.uid &&
         request.resource.data.boardId is string &&
         request.resource.data.title is string &&
         boardExists(request.resource.data.boardId) &&
-        isResourceCreator(boardDoc(request.resource.data.boardId));
-      allow update, delete: if isResourceCreator(resource.data);
+        (isResourceCreator(boardDoc(request.resource.data.boardId)) ||
+          isAdmin());
+      allow update, delete: if isNotBlocked() && (
+        isResourceCreator(resource.data) ||
+        isAdmin()
+      );
     }
 
     match /tasks/{taskId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() &&
+      allow read: if isAuthenticated() && isNotBlocked();
+      allow create: if isNotBlocked() &&
         request.resource.data.createdByUserId == request.auth.uid &&
         request.resource.data.columnId is string &&
         request.resource.data.title is string &&
@@ -72,12 +118,27 @@ service cloud.firestore {
         (request.resource.data.assignedUserId == null ||
           request.resource.data.assignedUserId is string) &&
         request.resource.data.savedByUsers is list &&
-        isResourceCreator(columnDoc(request.resource.data.columnId));
-      allow update: if isAuthenticated() && (
+        (isResourceCreator(columnDoc(request.resource.data.columnId)) ||
+          isAdmin());
+      allow update: if isNotBlocked() && (
         isResourceCreator(resource.data) ||
-        isReactionOnlyTaskUpdate()
+        isReactionOnlyTaskUpdate() ||
+        isAdmin()
       );
-      allow delete: if isResourceCreator(resource.data);
+      allow delete: if isNotBlocked() && (
+        isResourceCreator(resource.data) ||
+        isAdmin()
+      );
+    }
+
+    match /contactMessages/{messageId} {
+      allow create: if isNotBlocked() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.userName is string &&
+        request.resource.data.message is string &&
+        request.resource.data.sendAt is timestamp;
+      allow read: if isAuthenticated() && isNotBlocked() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
     }
   }
 }

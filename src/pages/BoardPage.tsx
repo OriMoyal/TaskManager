@@ -23,7 +23,7 @@ import { useUser } from "../providers/UserProvider";
 import { getBoardById } from "../services/boardsDataServiceFireBase";
 import type { Board } from "../types/Board";
 import ROUTES from "../router/routes";
-import { canManageBoard } from "../utils/taskReactions";
+import { canManageBoard, isAdmin } from "../utils/taskReactions";
 
 function BoardPage() {
   const { boardId = "" } = useParams();
@@ -54,9 +54,12 @@ function BoardPage() {
     [columns],
   );
 
-  const ownedColumns = useMemo(
-    () => columns.filter((column) => column.createdByUserId === user?.id),
-    [columns, user?.id],
+  const taskColumns = useMemo(
+    () =>
+      isAdmin(user)
+        ? columns
+        : columns.filter((column) => column.createdByUserId === user?.id),
+    [columns, user],
   );
 
   const canManageCurrentBoard = board ? canManageBoard(user, board) : false;
@@ -101,8 +104,8 @@ function BoardPage() {
   }, [columnIds, handleGetTasks]);
 
   const handleTaskFabClick = () => {
-    if (ownedColumns.length === 0) {
-      raiseSnack("warning", "אין לך עמודות שבהן ניתן ליצור משימות");
+    if (taskColumns.length === 0) {
+      raiseSnack("warning", "אין עמודות שבהן ניתן ליצור משימות");
       return;
     }
     setIsTaskDialogOpen((prev) => !prev);
@@ -233,14 +236,14 @@ function BoardPage() {
           sx={{
             position: "fixed",
             bottom: 16,
-            right: hasColumns && ownedColumns.length > 0 ? 88 : 16,
+            right: hasColumns && taskColumns.length > 0 ? 88 : 16,
           }}
         >
           <ViewColumnIcon />
         </Fab>
       )}
 
-      {ownedColumns.length > 0 && user && (
+      {taskColumns.length > 0 && user && (
         <Fab
           color={isTaskDialogOpen ? "secondary" : "primary"}
           aria-label="add task"
@@ -260,11 +263,11 @@ function BoardPage() {
         />
       )}
 
-      {isTaskDialogOpen && ownedColumns.length > 0 && user && (
+      {isTaskDialogOpen && taskColumns.length > 0 && user && (
         <TaskFormDialog
           open={isTaskDialogOpen}
           onClose={() => setIsTaskDialogOpen(false)}
-          columns={ownedColumns}
+          columns={taskColumns}
           handleSave={handleAddNewTask}
         />
       )}

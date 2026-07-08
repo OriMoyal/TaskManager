@@ -79,7 +79,7 @@ function TaskReactionBar({
               onClick={(e) => handleReactionClick(e, "like")}
               aria-label="Like task"
               aria-pressed={liked}
-              color={liked ? "error" : "default"}
+              color={liked ? "success" : "default"}
             >
               {liked ? (
                 <ThumbUpIcon fontSize="small" />
@@ -101,7 +101,7 @@ function TaskReactionBar({
               onClick={(e) => handleReactionClick(e, "dislike")}
               aria-label="Dislike task"
               aria-pressed={disliked}
-              color={disliked ? "warning" : "default"}
+              color={disliked ? "error" : "default"}
             >
               {disliked ? (
                 <ThumbDownIcon fontSize="small" />

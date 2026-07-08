@@ -4,12 +4,14 @@ import BoardPage from "../pages/BoardPage";
 import PersonalPage from "../pages/PersonalPage";
 import AboutPage from "../pages/AboutPage";
 import ContactPage from "../pages/ContactPage";
+import AdminPage from "../pages/AdminPage";
 import ROUTES from "./routes";
 import TaskPage from "../pages/TaskPage";
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
 import PageNotFound from "../pages/PageNotFound";
 import ProtectedRoute from "./ProtectedRoute";
+import AdminRoute from "./AdminRoute";
 
 function Router() {
   return (
@@ -59,6 +61,16 @@ function Router() {
         element={
           <ProtectedRoute>
             <TaskPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path={ROUTES.ADMIN}
+        element={
+          <ProtectedRoute>
+            <AdminRoute>
+              <AdminPage />
+            </AdminRoute>
           </ProtectedRoute>
         }
       />

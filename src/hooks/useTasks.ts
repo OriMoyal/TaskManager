@@ -18,7 +18,7 @@ import {
   computeReactionUpdate,
   computeSaveUpdate,
   canManageTask,
-  canManageColumn,
+  canCreateTaskInColumn,
   type ReactionType,
 } from "../utils/taskReactions";
 import type { Column } from "../types/Column";
@@ -92,7 +92,7 @@ function useTasks(columnIds?: string[], columns: Column[] = []) {
       }
 
       const column = columns.find((c) => c.id === task.columnId);
-      if (!column || !canManageColumn(user, column)) {
+      if (!column || !canCreateTaskInColumn(user, column)) {
         raiseSnack("error", "אין הרשאה ליצור משימה בעמודה זו");
         return;
       }

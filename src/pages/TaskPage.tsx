@@ -6,23 +6,34 @@ import {
   Box,
   Divider,
   CircularProgress,
+  IconButton,
 } from "@mui/material";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import EditIcon from "@mui/icons-material/Edit";
+import ClearIcon from "@mui/icons-material/Clear";
 import { useParams, useNavigate } from "react-router-dom";
 import { useCallback, useContext, useEffect, useState } from "react";
 import type { Task } from "../types/Task";
+import type { Column } from "../types/Column";
 import { getPriorityColor, getStatusColor } from "../utils/tasksHelpers";
-import { getTaskById } from "../services/tasksDataServiceFireBase";
+import {
+  getTaskById,
+  updateTask,
+  deleteTask,
+} from "../services/tasksDataServiceFireBase";
+import { getColumns } from "../services/columnsDataServiceFireBase";
 import {
   toggleTaskReaction,
   toggleTaskSaved,
 } from "../services/taskLikesServiceFireBase";
+import TaskFormDialog from "../components/TaskFormDialog";
 import TaskReactionBar from "../components/TaskReactionBar";
 import { useUser } from "../providers/UserProvider";
 import {
   computeReactionUpdate,
   computeSaveUpdate,
   hasUserSaved,
+  canManageTask,
   type ReactionType,
 } from "../utils/taskReactions";
 import { SnackContext } from "../providers/SnackProvider";
@@ -30,7 +41,9 @@ import ROUTES from "../router/routes";
 
 export default function TaskPage() {
   const [task, setTask] = useState<Task | null>(null);
+  const [columns, setColumns] = useState<Column[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useUser();
@@ -38,12 +51,18 @@ export default function TaskPage() {
     raiseSnack: (color: "success" | "error", message: string) => void;
   };
 
+  const canManage = task ? canManageTask(user, task) : false;
+
   const handleGetTask = useCallback(async () => {
     if (!id) return;
 
     setLoading(true);
-    const savedTask = await getTaskById(id);
+    const [savedTask, allColumns] = await Promise.all([
+      getTaskById(id),
+      getColumns(),
+    ]);
     setTask(savedTask);
+    setColumns(allColumns);
     setLoading(false);
   }, [id]);
 
@@ -100,6 +119,63 @@ export default function TaskPage() {
     [task, user, raiseSnack],
   );
 
+  const handleEditTask = useCallback(
+    async (updatedTask: Task) => {
+      if (!task || !user?.id) return;
+
+      const mergedTask: Task = {
+        ...task,
+        ...updatedTask,
+        id: task.id,
+        assignedUserId:
+          updatedTask.assignedUserId === "" ? null : updatedTask.assignedUserId,
+      };
+
+      if (!canManageTask(user, mergedTask)) {
+        raiseSnack("error", "אין הרשאה לערוך משימה זו");
+        return;
+      }
+
+      try {
+        const {
+          id: _taskId,
+          createdAt: _createdAt,
+          savedByUsers: _savedByUsers,
+          likes: _likes,
+          dislikes: _dislikes,
+          createdByUserId: _createdByUserId,
+          ...updateData
+        } = mergedTask;
+        await updateTask(task.id, updateData);
+        setTask(mergedTask);
+        setIsEditOpen(false);
+        raiseSnack("success", "משימה נערכה בהצלחה");
+      } catch {
+        raiseSnack("error", "שגיאה בעריכת המשימה");
+      }
+    },
+    [task, user, raiseSnack],
+  );
+
+  const handleDeleteTask = useCallback(async () => {
+    if (!task || !user?.id) return;
+
+    if (!canManageTask(user, task)) {
+      raiseSnack("error", "אין הרשאה למחוק משימה זו");
+      return;
+    }
+
+    if (!confirm("האם את/ה בטוח/ה שברצונך למחוק את המשימה?")) return;
+
+    try {
+      await deleteTask(task.id);
+      raiseSnack("success", "המשימה נמחקה בהצלחה");
+      navigate(ROUTES.BOARDS);
+    } catch {
+      raiseSnack("error", "שגיאה במחיקת המשימה");
+    }
+  }, [task, user, raiseSnack, navigate]);
+
   if (loading) {
     return (
       <Box sx={{ p: 6, display: "flex", justifyContent: "center" }}>
@@ -124,7 +200,25 @@ export default function TaskPage() {
               <Typography variant="h5" component="h1" color="text.primary">
                 {task.title}
               </Typography>
-              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
+                {canManage && (
+                  <Box>
+                    <IconButton
+                      size="small"
+                      onClick={() => setIsEditOpen(true)}
+                      aria-label="Edit task"
+                    >
+                      <EditIcon color="primary" fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                      size="small"
+                      onClick={handleDeleteTask}
+                      aria-label="Delete task"
+                    >
+                      <ClearIcon color="error" fontSize="small" />
+                    </IconButton>
+                  </Box>
+                )}
                 <Chip
                   label={task.priority.toUpperCase()}
                   color={getPriorityColor(task.priority)}
@@ -177,6 +271,16 @@ export default function TaskPage() {
           </CardContent>
         )}
       </Card>
+
+      {isEditOpen && task && (
+        <TaskFormDialog
+          open={isEditOpen}
+          onClose={() => setIsEditOpen(false)}
+          initialValues={task}
+          columns={columns}
+          handleSave={handleEditTask}
+        />
+      )}
     </Box>
   );
 }

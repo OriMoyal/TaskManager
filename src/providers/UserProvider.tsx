@@ -19,6 +19,7 @@ import type { User } from "../types/User";
 import {
   createUserDocument,
   ensureUserDocument,
+  promoteBootstrapAdmin,
 } from "../services/usersDataServiceFireBase";
 
 type SignupData = {
@@ -57,12 +58,14 @@ function UserProvider({ children }: { children: ReactNode }) {
           email: userCredential.user.email || email,
           displayName: `${firstName} ${lastName}`.trim(),
           role: "user",
+          blocked: false,
           firstName,
           lastName,
           phone,
           address,
         });
-        setUser(newUser);
+        const bootstrappedUser = await promoteBootstrapAdmin(newUser);
+        setUser(bootstrappedUser);
       } catch (error) {
         try {
           await deleteUser(userCredential.user);
@@ -99,7 +102,18 @@ function UserProvider({ children }: { children: ReactNode }) {
           currentUser.uid,
           currentUser.email || "",
         );
-        setUser({ ...userData, id: currentUser.uid });
+
+        if (userData.blocked) {
+          await signOut(auth);
+          setUser(null);
+          return;
+        }
+
+        const bootstrappedUser = await promoteBootstrapAdmin({
+          ...userData,
+          id: currentUser.uid,
+        });
+        setUser(bootstrappedUser);
       } catch (error) {
         console.error("Failed to load user:", error);
         setUser(null);

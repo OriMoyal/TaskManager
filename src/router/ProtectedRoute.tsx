@@ -1,12 +1,12 @@
 import { Navigate, useLocation } from "react-router-dom";
 import CircularProgress from "@mui/material/CircularProgress";
-import { Box } from "@mui/material";
+import { Box, Alert } from "@mui/material";
 import { useUser } from "../providers/UserProvider";
 import ROUTES from "./routes";
 import type { ReactNode } from "react";
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { user, loading } = useUser();
+  const { user, loading, logout } = useUser();
   const location = useLocation();
 
   if (loading) {
@@ -21,7 +21,18 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
     return <Navigate to={ROUTES.LOGIN} replace state={{ from: location.pathname }} />;
   }
 
-  return children;
+  if (user.blocked) {
+    void logout();
+    return (
+      <Navigate
+        to={ROUTES.LOGIN}
+        replace
+        state={{ blocked: true, from: location.pathname }}
+      />
+    );
+  }
+
+  return <>{children}</>;
 }
 
 export default ProtectedRoute;

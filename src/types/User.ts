@@ -5,6 +5,7 @@ export type User = {
   email: string;
   displayName: string;
   role: UserRole;
+  blocked: boolean;
   firstName?: string;
   lastName?: string;
   phone?: string;
@@ -15,6 +16,7 @@ export type UserDocument = {
   email: string;
   displayName: string;
   role: UserRole;
+  blocked?: boolean;
   firstName?: string;
   lastName?: string;
   phone?: string;

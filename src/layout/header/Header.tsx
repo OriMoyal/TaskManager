@@ -22,6 +22,7 @@ import {
 import { Brightness4, Brightness7 } from "@mui/icons-material";
 import { useContext, useState } from "react";
 import { useUser } from "../../providers/UserProvider";
+import { isAdmin } from "../../utils/taskReactions";
 
 const MOBILE_NAV_ITEMS = [
   { to: ROUTES.BOARDS, label: "Boards" },
@@ -35,6 +36,11 @@ function Header() {
     ProjectThemeContext,
   ) as ThemeContextType;
   const { user, logout } = useUser();
+  const showAdminNav = isAdmin(user);
+
+  const navItems = showAdminNav
+    ? [...MOBILE_NAV_ITEMS, { to: ROUTES.ADMIN, label: "Admin" }]
+    : MOBILE_NAV_ITEMS;
 
   const closeMobileMenu = () => setMobileOpen(false);
 
@@ -72,6 +78,7 @@ function Header() {
             <Box sx={{ display: { xs: "none", md: "flex" } }}>
               <NavItem to={ROUTES.BOARDS} label="Boards" />
               <NavItem to={ROUTES.PERSONAL} label="Personal" />
+              {showAdminNav && <NavItem to={ROUTES.ADMIN} label="Admin" />}
             </Box>
           )}
 
@@ -124,7 +131,7 @@ function Header() {
           onClick={closeMobileMenu}
         >
           <List>
-            {MOBILE_NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <ListItem key={item.to} disablePadding>
                 <ListItemButton component={NavLink} to={item.to}>
                   <ListItemText primary={item.label} />
