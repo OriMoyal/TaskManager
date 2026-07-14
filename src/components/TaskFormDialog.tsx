@@ -69,7 +69,7 @@ function TaskFormDialog({
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
       <DialogTitle>
-        {initialValues ? "עריכת משימה" : "הוספת משימה חדשה"}
+        {initialValues ? "Edit task" : "Add new task"}
       </DialogTitle>
       <form onSubmit={handleSubmit(onSubmit)}>
         <DialogContent dividers>
@@ -77,11 +77,11 @@ function TaskFormDialog({
             <Controller
               name="title"
               control={control}
-              rules={{ required: "זהו שדה חובה" }}
+              rules={{ required: "This field is required" }}
               render={({ field, fieldState: { error } }) => (
                 <TextField
                   {...field}
-                  label="כותרת"
+                  label="Title"
                   fullWidth
                   error={!!error}
                   helperText={error?.message}
@@ -95,7 +95,7 @@ function TaskFormDialog({
               render={({ field }) => (
                 <TextField
                   {...field}
-                  label="תיאור"
+                  label="Description"
                   fullWidth
                   multiline
                   rows={3}
@@ -109,9 +109,9 @@ function TaskFormDialog({
               render={({ field }) => (
                 <TextField
                   {...field}
-                  label="מזהה משתמש מוקצה (UID)"
+                  label="Assigned user ID (UID)"
                   fullWidth
-                  helperText="השאר ריק להקצאה אוטומטית למשתמש הנוכחי"
+                  helperText="Leave empty to auto-assign to the current user"
                 />
               )}
             />
@@ -119,12 +119,12 @@ function TaskFormDialog({
             <Controller
               name="columnId"
               control={control}
-              rules={{ required: "יש לבחור עמודה" }}
+              rules={{ required: "Please select a column" }}
               render={({ field, fieldState: { error } }) => (
                 <TextField
                   {...field}
                   select
-                  label="עמודה"
+                  label="Column"
                   fullWidth
                   error={!!error}
                   helperText={error?.message}
@@ -143,7 +143,7 @@ function TaskFormDialog({
                 name="status"
                 control={control}
                 render={({ field }) => (
-                  <TextField {...field} select label="סטטוס" fullWidth>
+                  <TextField {...field} select label="Status" fullWidth>
                     <MenuItem value="pending">Pending</MenuItem>
                     <MenuItem value="in-progress">In Progress</MenuItem>
                     <MenuItem value="completed">Completed</MenuItem>
@@ -155,7 +155,7 @@ function TaskFormDialog({
                 name="priority"
                 control={control}
                 render={({ field }) => (
-                  <TextField {...field} select label="עדיפות" fullWidth>
+                  <TextField {...field} select label="Priority" fullWidth>
                     <MenuItem value="low">Low</MenuItem>
                     <MenuItem value="medium">Medium</MenuItem>
                     <MenuItem value="high">High</MenuItem>
@@ -170,7 +170,7 @@ function TaskFormDialog({
               render={({ field }) => (
                 <TextField
                   {...field}
-                  label="תאריך יעד"
+                  label="Due date"
                   type="date"
                   fullWidth
                   onChange={(e) => field.onChange(new Date(e.target.value))}
@@ -187,10 +187,10 @@ function TaskFormDialog({
 
         <DialogActions>
           <Button onClick={onClose} color="inherit">
-            ביטול
+            Cancel
           </Button>
           <Button type="submit" variant="contained" color="primary">
-            {initialValues ? "עריכה" : "צור משימה"}
+            {initialValues ? "Save" : "Create task"}
           </Button>
         </DialogActions>
       </form>

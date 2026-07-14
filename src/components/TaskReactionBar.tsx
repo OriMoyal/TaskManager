@@ -71,7 +71,7 @@ function TaskReactionBar({
           bgcolor: "action.hover",
         }}
       >
-        <Tooltip title={liked ? "הסר לייק" : "לייק"}>
+        <Tooltip title={liked ? "Remove like" : "Like"}>
           <span>
             <IconButton
               size="small"
@@ -93,7 +93,7 @@ function TaskReactionBar({
           {likesCount}
         </Typography>
 
-        <Tooltip title={disliked ? "הסר דיסלייק" : "דיסלייק"}>
+        <Tooltip title={disliked ? "Remove dislike" : "Dislike"}>
           <span>
             <IconButton
               size="small"
@@ -126,7 +126,7 @@ function TaskReactionBar({
           bgcolor: "primary.light",
         }}
       >
-        <Tooltip title={saved ? "הסר שמירה" : "שמור משימה"}>
+        <Tooltip title={saved ? "Unsave" : "Save task"}>
           <span>
             <IconButton
               size="small"

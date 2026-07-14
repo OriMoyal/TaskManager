@@ -75,7 +75,7 @@ function PersonalPage() {
         gutterBottom
         sx={{ fontWeight: 700, color: "primary.dark" }}
       >
-        {tab === 0 ? "המשימות שלי" : "משימות שמורות"}
+        {tab === 0 ? "My tasks" : "Saved tasks"}
       </Typography>
 
       <Tabs value={tab} onChange={handleTabChange} sx={{ mb: 3 }}>
@@ -86,8 +86,8 @@ function PersonalPage() {
       {visibleTasks.length === 0 ? (
         <Typography color="text.secondary">
           {tab === 0
-            ? "אין משימות שהוקצו אליך בכל הלוחות"
-            : "אין משימות שמורות"}
+            ? "No tasks assigned to you across all boards"
+            : "No saved tasks"}
         </Typography>
       ) : (
         <Grid container spacing={2}>

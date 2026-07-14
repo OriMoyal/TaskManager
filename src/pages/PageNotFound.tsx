@@ -1,5 +1,5 @@
 function PageNotFound() {
-  return <div>העמוד לא נמצא</div>;
+  return <div>Page not found</div>;
 }
 
 export default PageNotFound;

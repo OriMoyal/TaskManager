@@ -28,7 +28,7 @@ function useBoards() {
       const savedBoards = await getBoards();
       setBoards(savedBoards);
     } catch {
-      raiseSnack("error", "התרחשה שגיאה בייבוא הלוחות");
+      raiseSnack("error", "Failed to load boards");
     } finally {
       setIsLoading(false);
     }
@@ -37,7 +37,7 @@ function useBoards() {
   const handleAddBoard = useCallback(
     async (title: string) => {
       if (!user?.id) {
-        raiseSnack("error", "יש להתחבר כדי ליצור לוח");
+        raiseSnack("error", "Please sign in to create a board");
         return;
       }
 
@@ -45,9 +45,9 @@ function useBoards() {
         const newId = await addBoard(title);
         const newBoard: Board = { id: newId, title, createdByUserId: user.id };
         setBoards((prev) => [...prev, newBoard]);
-        raiseSnack("success", "לוח חדש נוצר בהצלחה");
+        raiseSnack("success", "New board created successfully");
       } catch {
-        raiseSnack("error", "התרחשה שגיאה ביצירת הלוח");
+        raiseSnack("error", "Failed to create board");
       }
     },
     [raiseSnack, user],
@@ -56,7 +56,7 @@ function useBoards() {
   const handleEditBoard = useCallback(
     async (board: Board) => {
       if (!canManageBoard(user, board)) {
-        raiseSnack("error", "אין הרשאה לערוך לוח זה");
+        raiseSnack("error", "You do not have permission to edit this board");
         return;
       }
 
@@ -65,9 +65,9 @@ function useBoards() {
         setBoards((prev) =>
           prev.map((b) => (b.id === board.id ? board : b)),
         );
-        raiseSnack("success", "הלוח עודכן בהצלחה");
+        raiseSnack("success", "Board updated successfully");
       } catch {
-        raiseSnack("error", "שגיאה בעריכת הלוח");
+        raiseSnack("error", "Failed to edit board");
       }
     },
     [raiseSnack, user],
@@ -76,22 +76,22 @@ function useBoards() {
   const handleDeleteBoard = useCallback(
     async (board: Board) => {
       if (!canManageBoard(user, board)) {
-        raiseSnack("error", "אין הרשאה למחוק לוח זה");
+        raiseSnack("error", "You do not have permission to delete this board");
         return;
       }
 
       try {
         const boardColumns = await getColumnsByBoardId(board.id);
         if (boardColumns.length > 0) {
-          raiseSnack("warning", "לא ניתן למחוק לוח שמכיל עמודות");
+          raiseSnack("warning", "Cannot delete a board that contains columns");
           return;
         }
 
         await deleteBoard(board.id);
         setBoards((prev) => prev.filter((b) => b.id !== board.id));
-        raiseSnack("success", "הלוח נמחק בהצלחה");
+        raiseSnack("success", "Board deleted successfully");
       } catch {
-        raiseSnack("error", "שגיאה במחיקת הלוח");
+        raiseSnack("error", "Failed to delete board");
       }
     },
     [raiseSnack, user],

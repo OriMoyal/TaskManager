@@ -73,7 +73,7 @@ export default function TaskPage() {
   const toggleSave = useCallback(
     async (_taskId: string) => {
       if (!task || !user?.id) {
-        raiseSnack("error", "יש להתחבר כדי לשמור משימה");
+        raiseSnack("error", "Please sign in to save a task");
         return;
       }
 
@@ -91,7 +91,7 @@ export default function TaskPage() {
         }
       } catch {
         setTask(previousTask);
-        raiseSnack("error", "שגיאה בשמירת המשימה");
+        raiseSnack("error", "Failed to save task");
       }
     },
     [task, user, raiseSnack, navigate],
@@ -100,7 +100,7 @@ export default function TaskPage() {
   const toggleReaction = useCallback(
     async (_taskId: string, action: ReactionType) => {
       if (!task || !user?.id) {
-        raiseSnack("error", "יש להתחבר כדי להגיב למשימה");
+        raiseSnack("error", "Please sign in to react to a task");
         return;
       }
 
@@ -113,7 +113,7 @@ export default function TaskPage() {
         setTask({ ...task, likes: next.likes, dislikes: next.dislikes });
       } catch {
         setTask(previousTask);
-        raiseSnack("error", "שגיאה בעדכון הלייק/דיסלייק");
+        raiseSnack("error", "Failed to update like/dislike");
       }
     },
     [task, user, raiseSnack],
@@ -132,7 +132,7 @@ export default function TaskPage() {
       };
 
       if (!canManageTask(user, mergedTask)) {
-        raiseSnack("error", "אין הרשאה לערוך משימה זו");
+        raiseSnack("error", "You do not have permission to edit this task");
         return;
       }
 
@@ -149,9 +149,9 @@ export default function TaskPage() {
         await updateTask(task.id, updateData);
         setTask(mergedTask);
         setIsEditOpen(false);
-        raiseSnack("success", "משימה נערכה בהצלחה");
+        raiseSnack("success", "Task updated successfully");
       } catch {
-        raiseSnack("error", "שגיאה בעריכת המשימה");
+        raiseSnack("error", "Failed to edit task");
       }
     },
     [task, user, raiseSnack],
@@ -161,18 +161,18 @@ export default function TaskPage() {
     if (!task || !user?.id) return;
 
     if (!canManageTask(user, task)) {
-      raiseSnack("error", "אין הרשאה למחוק משימה זו");
+      raiseSnack("error", "You do not have permission to delete this task");
       return;
     }
 
-    if (!confirm("האם את/ה בטוח/ה שברצונך למחוק את המשימה?")) return;
+    if (!confirm("Are you sure you want to delete this task?")) return;
 
     try {
       await deleteTask(task.id);
-      raiseSnack("success", "המשימה נמחקה בהצלחה");
+      raiseSnack("success", "Task deleted successfully");
       navigate(ROUTES.BOARDS);
     } catch {
-      raiseSnack("error", "שגיאה במחיקת המשימה");
+      raiseSnack("error", "Failed to delete task");
     }
   }, [task, user, raiseSnack, navigate]);
 
@@ -267,7 +267,7 @@ export default function TaskPage() {
           </CardContent>
         ) : (
           <CardContent>
-            <Typography>המשימה לא נמצאה</Typography>
+            <Typography>Task not found</Typography>
           </CardContent>
         )}
       </Card>

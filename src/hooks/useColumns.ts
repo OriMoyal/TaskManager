@@ -34,7 +34,7 @@ function useColumns(boardId: string, boardOwnerId?: string) {
       const savedColumns = await getColumnsByBoardId(boardId);
       setColumns(savedColumns);
     } catch {
-      raiseSnack("error", "התרחשה שגיאה בייבוא העמודות");
+      raiseSnack("error", "Failed to load columns");
     } finally {
       setIsLoading(false);
     }
@@ -43,17 +43,17 @@ function useColumns(boardId: string, boardOwnerId?: string) {
   const handleAddColumn = useCallback(
     async (column: Pick<Column, "title">) => {
       if (!user?.id) {
-        raiseSnack("error", "יש להתחבר כדי ליצור עמודה");
+        raiseSnack("error", "Please sign in to create a column");
         return;
       }
 
       if (!boardId || !boardOwnerId) {
-        raiseSnack("error", "לא נמצא לוח ליצירת עמודה");
+        raiseSnack("error", "No board found to create a column");
         return;
       }
 
       if (!isAdmin(user) && user.id !== boardOwnerId) {
-        raiseSnack("error", "אין הרשאה ליצור עמודה בלוח זה");
+        raiseSnack("error", "You do not have permission to create a column on this board");
         return;
       }
 
@@ -68,9 +68,9 @@ function useColumns(boardId: string, boardOwnerId?: string) {
         const newId = await addColumn(columnData);
         const newColumn: Column = { id: newId, ...columnData };
         setColumns((prev) => [...prev, newColumn]);
-        raiseSnack("success", "עמודה חדשה התווספה בהצלחה");
+        raiseSnack("success", "New column added successfully");
       } catch {
-        raiseSnack("error", "התרחשה שגיאה ביצירת העמודה");
+        raiseSnack("error", "Failed to create column");
       }
     },
     [boardId, boardOwnerId, columns.length, raiseSnack, user],
@@ -79,7 +79,7 @@ function useColumns(boardId: string, boardOwnerId?: string) {
   const handleEditColumn = useCallback(
     async (column: Column) => {
       if (!canManageColumn(user, column)) {
-        raiseSnack("error", "אין הרשאה לערוך עמודה זו");
+        raiseSnack("error", "You do not have permission to edit this column");
         return;
       }
 
@@ -93,9 +93,9 @@ function useColumns(boardId: string, boardOwnerId?: string) {
         setColumns((prev) =>
           prev.map((c) => (c.id === column.id ? column : c)),
         );
-        raiseSnack("success", "עמודה נערכה בהצלחה");
+        raiseSnack("success", "Column updated successfully");
       } catch {
-        raiseSnack("error", "שגיאה בעריכת העמודה");
+        raiseSnack("error", "Failed to edit column");
       }
     },
     [raiseSnack, user],
@@ -104,22 +104,22 @@ function useColumns(boardId: string, boardOwnerId?: string) {
   const handleDeleteColumn = useCallback(
     async (column: Column) => {
       if (!canManageColumn(user, column)) {
-        raiseSnack("error", "אין הרשאה למחוק עמודה זו");
+        raiseSnack("error", "You do not have permission to delete this column");
         return;
       }
 
       try {
         const tasks = await getTasksByColumnIds([column.id]);
         if (tasks.length > 0) {
-          raiseSnack("warning", "לא ניתן למחוק עמודה שמכילה משימות");
+          raiseSnack("warning", "Cannot delete a column that contains tasks");
           return;
         }
 
         await deleteColumn(column.id);
         setColumns((prev) => prev.filter((c) => c.id !== column.id));
-        raiseSnack("success", "עמודה נמחקה בהצלחה");
+        raiseSnack("success", "Column deleted successfully");
       } catch {
-        raiseSnack("error", "שגיאה במחיקת העמודה");
+        raiseSnack("error", "Failed to delete column");
       }
     },
     [raiseSnack, user],

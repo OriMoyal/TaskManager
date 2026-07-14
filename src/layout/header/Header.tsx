@@ -29,6 +29,14 @@ const MOBILE_NAV_ITEMS = [
   { to: ROUTES.PERSONAL, label: "Personal" },
 ];
 
+function getTimeGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 17) return "Good afternoon";
+  if (hour >= 17 && hour < 21) return "Good evening";
+  return "Good night";
+}
+
 function Header() {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -43,6 +51,7 @@ function Header() {
     : MOBILE_NAV_ITEMS;
 
   const closeMobileMenu = () => setMobileOpen(false);
+  const greeting = user ? `${getTimeGreeting()}, ${user.displayName}` : null;
 
   return (
     <AppBar position="sticky" elevation={0}>
@@ -71,6 +80,21 @@ function Header() {
               Flow
             </Box>
           </Typography>
+          {greeting && (
+            <Typography
+              variant="body2"
+              sx={{
+                ml: 1.5,
+                color: "text.secondary",
+                whiteSpace: "nowrap",
+                maxWidth: { xs: 140, sm: 240 },
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {greeting}
+            </Typography>
+          )}
         </Box>
 
         <Box sx={{ display: "flex", alignItems: "center" }}>

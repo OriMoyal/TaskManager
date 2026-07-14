@@ -12,12 +12,12 @@ const loginSchema = Joi.object({
     .email({ tlds: { allow: false } })
     .required()
     .messages({
-      "string.empty": "אימייל הוא שדה חובה",
-      "string.email": "כתובת האימייל אינה תקינה",
+      "string.empty": "Email is required",
+      "string.email": "Invalid email address",
     }),
   password: Joi.string().min(6).required().messages({
-    "string.empty": "סיסמה היא שדה חובה",
-    "string.min": "הסיסמה חייבת להכיל לפחות 6 תווים",
+    "string.empty": "Password is required",
+    "string.min": "Password must be at least 6 characters",
   }),
 });
 
@@ -52,31 +52,31 @@ function LoginPage() {
   }
 
   return (
-    <AuthCard title="ברוכים השבים" subtitle="התחברו לניהול המשימות שלכם">
+    <AuthCard title="Welcome back" subtitle="Sign in to manage your tasks">
       {blocked && (
         <Alert severity="error" sx={{ mb: 2 }}>
-          החשבון שלך חסום. פנה למנהל המערכת.
+          Your account is blocked. Please contact an administrator.
         </Alert>
       )}
       <form onSubmit={handleSubmit(onSubmit)}>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           <TextField
             {...register("email")}
-            label="אימייל"
+            label="Email"
             fullWidth
             error={!!errors.email}
             helperText={errors.email?.message as string}
           />
           <TextField
             {...register("password")}
-            label="סיסמה"
+            label="Password"
             type="password"
             fullWidth
             error={!!errors.password}
             helperText={errors.password?.message as string}
           />
           <Button variant="contained" type="submit" size="large" fullWidth>
-            התחברות
+            Sign in
           </Button>
         </Box>
       </form>

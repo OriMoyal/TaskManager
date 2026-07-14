@@ -48,7 +48,7 @@ function DraggableTaskCard({
       <IconButton
         ref={handleRef}
         size="small"
-        aria-label="גרור משימה"
+        aria-label="Drag task"
         disabled={!canDrag}
         sx={{ mt: 1, cursor: canDrag ? "grab" : "default" }}
       >

@@ -70,7 +70,7 @@ function BoardsPage() {
       {boards.length === 0 ? (
         <Box sx={{ textAlign: "center", py: 8 }}>
           <Typography variant="h6" gutterBottom>
-            אין לוחות — צור לוח ראשון כדי להתחיל
+            No boards — create your first board to get started
           </Typography>
           <Button
             variant="contained"
@@ -81,7 +81,7 @@ function BoardsPage() {
             }}
             sx={{ mt: 2 }}
           >
-            צור לוח ראשון
+            Create first board
           </Button>
         </Box>
       ) : (
@@ -111,12 +111,12 @@ function BoardsPage() {
                   variant="contained"
                   onClick={() => navigate(`${ROUTES.BOARD}${board.id}`)}
                 >
-                  כניסה ללוח
+                  Open board
                 </Button>
                 {canManage && (
                   <Box>
                     <IconButton
-                      aria-label="עריכת לוח"
+                      aria-label="Edit board"
                       onClick={() => {
                         setEditingBoard(board);
                         setIsDialogOpen(true);
@@ -125,9 +125,9 @@ function BoardsPage() {
                       <EditIcon fontSize="small" />
                     </IconButton>
                     <IconButton
-                      aria-label="מחיקת לוח"
+                      aria-label="Delete board"
                       onClick={() => {
-                        if (confirm("למחוק את הלוח?")) {
+                        if (confirm("Delete this board?")) {
                           handleDeleteBoard(board);
                         }
                       }}
@@ -150,7 +150,7 @@ function BoardsPage() {
           setEditingBoard(undefined);
           setIsDialogOpen(true);
         }}
-        sx={{ position: "fixed", bottom: 16, right: 16 }}
+        sx={{ position: "fixed", bottom: 80, right: 16 }}
       >
         <AddIcon />
       </Fab>

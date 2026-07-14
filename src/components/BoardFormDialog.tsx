@@ -38,17 +38,17 @@ function BoardFormDialog({
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle>{initialValues ? "עריכת לוח" : "יצירת לוח חדש"}</DialogTitle>
+      <DialogTitle>{initialValues ? "Edit board" : "Create new board"}</DialogTitle>
       <form onSubmit={handleSubmit(onSubmit)}>
         <DialogContent dividers>
           <Controller
             name="title"
             control={control}
-            rules={{ required: "כותרת היא שדה חובה" }}
+            rules={{ required: "Title is required" }}
             render={({ field, fieldState: { error } }) => (
               <TextField
                 {...field}
-                label="כותרת הלוח"
+                label="Board title"
                 fullWidth
                 autoFocus
                 error={!!error}
@@ -59,10 +59,10 @@ function BoardFormDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} color="inherit">
-            ביטול
+            Cancel
           </Button>
           <Button type="submit" variant="contained">
-            {initialValues ? "שמור" : "צור לוח"}
+            {initialValues ? "Save" : "Create board"}
           </Button>
         </DialogActions>
       </form>

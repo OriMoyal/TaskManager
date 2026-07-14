@@ -18,7 +18,7 @@ import {
 import type { User } from "../types/User";
 import {
   createUserDocument,
-  ensureUserDocument,
+  getUserById,
   promoteBootstrapAdmin,
 } from "../services/usersDataServiceFireBase";
 
@@ -38,6 +38,19 @@ const UserContext = createContext<{
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 } | undefined>(undefined);
+
+async function waitForUserDocument(
+  uid: string,
+  attempts = 8,
+  delayMs = 250,
+): Promise<User | null> {
+  for (let i = 0; i < attempts; i++) {
+    const existing = await getUserById(uid);
+    if (existing) return existing;
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+  return null;
+}
 
 function UserProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -98,10 +111,14 @@ function UserProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const userData = await ensureUserDocument(
-          currentUser.uid,
-          currentUser.email || "",
-        );
+        // Do not recreate profiles for deleted users; wait briefly for signup race.
+        const userData = await waitForUserDocument(currentUser.uid);
+
+        if (!userData) {
+          await signOut(auth);
+          setUser(null);
+          return;
+        }
 
         if (userData.blocked) {
           await signOut(auth);

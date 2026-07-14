@@ -83,7 +83,7 @@ function BoardPage() {
     if (!boardId) return;
     getBoardById(boardId).then((loadedBoard) => {
       if (!loadedBoard) {
-        raiseSnack("error", "הלוח לא נמצא");
+        raiseSnack("error", "Board not found");
         navigate(ROUTES.BOARDS);
         return;
       }
@@ -105,7 +105,7 @@ function BoardPage() {
 
   const handleTaskFabClick = () => {
     if (taskColumns.length === 0) {
-      raiseSnack("warning", "אין עמודות שבהן ניתן ליצור משימות");
+      raiseSnack("warning", "No columns available to create tasks in");
       return;
     }
     setIsTaskDialogOpen((prev) => !prev);
@@ -156,7 +156,7 @@ function BoardPage() {
         onClick={() => navigate(ROUTES.BOARDS)}
         sx={{ mb: 2 }}
       >
-        חזרה ללוחות
+        Back to boards
       </Button>
 
       <Typography
@@ -165,15 +165,15 @@ function BoardPage() {
         gutterBottom
         sx={{ fontWeight: 700, color: "primary.dark" }}
       >
-        {board?.title ?? "לוח משימות"}
+        {board?.title ?? "Task board"}
       </Typography>
 
       {!hasColumns ? (
         <Box sx={{ textAlign: "center", py: 6 }}>
           <Typography variant="h6" gutterBottom>
             {canManageCurrentBoard
-              ? "אין עמודות — צור עמודה ראשונה כדי להתחיל"
-              : "אין עמודות בלוח זה"}
+              ? "No columns — create your first column to get started"
+              : "No columns on this board"}
           </Typography>
           {canManageCurrentBoard && (
             <Button
@@ -182,7 +182,7 @@ function BoardPage() {
               onClick={handleOpenAddColumn}
               sx={{ mt: 2 }}
             >
-              צור עמודה ראשונה
+              Create first column
             </Button>
           )}
         </Box>
@@ -222,7 +222,7 @@ function BoardPage() {
               onClick={handleOpenAddColumn}
             >
               <ViewColumnIcon sx={{ mr: 1 }} color="action" />
-              <Typography color="text.secondary">+ הוסף עמודה</Typography>
+              <Typography color="text.secondary">+ Add column</Typography>
             </Paper>
           )}
         </>
@@ -235,7 +235,7 @@ function BoardPage() {
           onClick={handleOpenAddColumn}
           sx={{
             position: "fixed",
-            bottom: 16,
+            bottom: 80,
             right: hasColumns && taskColumns.length > 0 ? 88 : 16,
           }}
         >
@@ -248,7 +248,7 @@ function BoardPage() {
           color={isTaskDialogOpen ? "secondary" : "primary"}
           aria-label="add task"
           onClick={handleTaskFabClick}
-          sx={{ position: "fixed", bottom: 16, right: 16 }}
+          sx={{ position: "fixed", bottom: 80, right: 16 }}
         >
           {isTaskDialogOpen ? <CloseIcon /> : <AddIcon />}
         </Fab>

@@ -79,7 +79,8 @@ service cloud.firestore {
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['blocked']) &&
           request.resource.data.blocked is bool)
       );
-      allow delete: if isOwner(userId);
+      allow delete: if isOwner(userId) ||
+        (isAdmin() && userId != request.auth.uid);
     }
 
     match /boards/{boardId} {
@@ -139,6 +140,7 @@ service cloud.firestore {
         request.resource.data.sendAt is timestamp;
       allow read: if isAuthenticated() && isNotBlocked() &&
         (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isAdmin();
     }
   }
 }

@@ -62,7 +62,7 @@ function useTasks(columnIds?: string[], columns: Column[] = []) {
           : await getTasks();
       setTasks(savedTasks);
     } catch {
-      raiseSnack("error", "התרחשה שגיאה בייבוא הנתונים");
+      raiseSnack("error", "Failed to load data");
       setError("Error fetching tasks");
     } finally {
       setIsLoading(false);
@@ -82,18 +82,18 @@ function useTasks(columnIds?: string[], columns: Column[] = []) {
       >,
     ) => {
       if (!user?.id) {
-        raiseSnack("error", "יש להתחבר כדי ליצור משימה");
+        raiseSnack("error", "Please sign in to create a task");
         return;
       }
 
       if (!task.columnId) {
-        raiseSnack("error", "יש לבחור עמודה למשימה");
+        raiseSnack("error", "Please select a column for the task");
         return;
       }
 
       const column = columns.find((c) => c.id === task.columnId);
       if (!column || !canCreateTaskInColumn(user, column)) {
-        raiseSnack("error", "אין הרשאה ליצור משימה בעמודה זו");
+        raiseSnack("error", "You do not have permission to create a task in this column");
         return;
       }
 
@@ -114,9 +114,9 @@ function useTasks(columnIds?: string[], columns: Column[] = []) {
           createdAt: new Date(),
         };
         setTasks((prev) => [...prev, newTask]);
-        raiseSnack("success", "משימה חדשה התווספה בהצלחה");
+        raiseSnack("success", "New task added successfully");
       } catch {
-        raiseSnack("error", "התרחשה שגיאה ביצירת המשימה");
+        raiseSnack("error", "Failed to create task");
       }
     },
     [raiseSnack, user, columns],
@@ -125,7 +125,7 @@ function useTasks(columnIds?: string[], columns: Column[] = []) {
   const moveTaskToColumn = useCallback(
     (taskId: string, nextColumnId: string) => {
       if (!user?.id) {
-        raiseSnack("error", "יש להתחבר כדי לעדכן משימה");
+        raiseSnack("error", "Please sign in to update a task");
         return;
       }
 
@@ -133,7 +133,7 @@ function useTasks(columnIds?: string[], columns: Column[] = []) {
       if (!task || task.columnId === nextColumnId) return;
 
       if (!canManageTask(user, task)) {
-        raiseSnack("error", "אין הרשאה לעדכן משימה זו");
+        raiseSnack("error", "You do not have permission to update this task");
         return;
       }
 
@@ -144,7 +144,7 @@ function useTasks(columnIds?: string[], columns: Column[] = []) {
       );
 
       updateTask(taskId, { columnId: nextColumnId }).catch(() => {
-        raiseSnack("error", "שגיאה בשמירת מיקום המשימה");
+        raiseSnack("error", "Failed to save task position");
         handleGetTasks();
       });
     },
@@ -154,7 +154,7 @@ function useTasks(columnIds?: string[], columns: Column[] = []) {
   const handleEditTask = useCallback(
     async (task: Task) => {
       if (!user?.id) {
-        raiseSnack("error", "יש להתחבר כדי לערוך משימה");
+        raiseSnack("error", "Please sign in to edit a task");
         return;
       }
 
@@ -175,7 +175,7 @@ function useTasks(columnIds?: string[], columns: Column[] = []) {
       };
 
       if (!canManageTask(user, mergedTask)) {
-        raiseSnack("error", "אין הרשאה לערוך משימה זו");
+        raiseSnack("error", "You do not have permission to edit this task");
         return;
       }
 
@@ -193,9 +193,9 @@ function useTasks(columnIds?: string[], columns: Column[] = []) {
         setTasks((prev) =>
           prev.map((t) => (t.id === task.id ? mergedTask : t)),
         );
-        raiseSnack("success", "משימה נערכה בהצלחה");
+        raiseSnack("success", "Task updated successfully");
       } catch {
-        raiseSnack("error", "שגיאה בעריכת המשימה");
+        raiseSnack("error", "Failed to edit task");
       }
     },
     [raiseSnack, tasks, user],
@@ -204,23 +204,23 @@ function useTasks(columnIds?: string[], columns: Column[] = []) {
   const handleDeleteTask = useCallback(
     async (id: string) => {
       if (!user?.id) {
-        raiseSnack("error", "יש להתחבר כדי למחוק משימה");
+        raiseSnack("error", "Please sign in to delete a task");
         return;
       }
 
       const task = tasks.find((t) => t.id === id);
       if (task && !canManageTask(user, task)) {
-        raiseSnack("error", "אין הרשאה למחוק משימה זו");
+        raiseSnack("error", "You do not have permission to delete this task");
         return;
       }
 
-      if (confirm("האם את/ה בטוח/ה שברצונך למחוק את המשימה?")) {
+      if (confirm("Are you sure you want to delete this task?")) {
         try {
           await deleteTask(id);
           setTasks((prev) => prev.filter((t) => t.id !== id));
-          raiseSnack("success", "המשימה נמחקה בהצלחה");
+          raiseSnack("success", "Task deleted successfully");
         } catch {
-          raiseSnack("error", "שגיאה במחיקת המשימה");
+          raiseSnack("error", "Failed to delete task");
         }
       }
     },
@@ -230,7 +230,7 @@ function useTasks(columnIds?: string[], columns: Column[] = []) {
   const toggleSave = useCallback(
     async (taskId: string) => {
       if (!user?.id) {
-        raiseSnack("error", "יש להתחבר כדי לשמור משימה");
+        raiseSnack("error", "Please sign in to save a task");
         return;
       }
 
@@ -262,7 +262,7 @@ function useTasks(columnIds?: string[], columns: Column[] = []) {
             prev.map((t) => (t.id === taskId ? previousTask! : t)),
           );
         }
-        raiseSnack("error", "שגיאה בשמירת המשימה");
+        raiseSnack("error", "Failed to save task");
       }
     },
     [raiseSnack, user, navigate],
@@ -271,7 +271,7 @@ function useTasks(columnIds?: string[], columns: Column[] = []) {
   const toggleReaction = useCallback(
     async (taskId: string, action: ReactionType) => {
       if (!user?.id) {
-        raiseSnack("error", "יש להתחבר כדי להגיב למשימה");
+        raiseSnack("error", "Please sign in to react to a task");
         return;
       }
 
@@ -305,7 +305,7 @@ function useTasks(columnIds?: string[], columns: Column[] = []) {
             prev.map((t) => (t.id === taskId ? previousTask! : t)),
           );
         }
-        raiseSnack("error", "שגיאה בעדכון הלייק/דיסלייק");
+        raiseSnack("error", "Failed to update like/dislike");
       }
     },
     [raiseSnack, user],

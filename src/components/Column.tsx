@@ -73,14 +73,14 @@ function Column({
             <IconButton
               size="small"
               onClick={() => onEditColumn(column)}
-              aria-label="עריכת עמודה"
+              aria-label="Edit column"
             >
               <EditIcon fontSize="small" />
             </IconButton>
             <IconButton
               size="small"
               onClick={() => onDeleteColumn(column)}
-              aria-label="מחיקת עמודה"
+              aria-label="Delete column"
             >
               <ClearIcon fontSize="small" sx={{ color: "error.main" }} />
             </IconButton>
@@ -117,7 +117,7 @@ function Column({
             color="text.secondary"
             sx={{ textAlign: "center", py: 4 }}
           >
-            אין משימות בעמודה
+            No tasks in this column
           </Typography>
         )}
       </Box>

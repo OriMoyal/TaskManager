@@ -14,17 +14,16 @@ import TaskAltIcon from "@mui/icons-material/TaskAlt";
 
 const AboutPage: React.FC = () => {
   const features = [
-    "ניהול ומעקב אחר משימות בצורה חכמה",
-    "הגדרת סדרי עדיפויות ולוחות זמנים",
-    "ממשק משתמש פשוט, נקי ואינטואיטיבי",
-    "סנכרון מלא והגברת הפרודוקטיביות",
+    "Smart task management and tracking",
+    "Set priorities and schedules",
+    "A simple, clean, and intuitive interface",
+    "Full sync and better productivity",
   ];
 
   return (
-    <Container maxWidth="md" dir="rtl">
+    <Container maxWidth="md">
       <Box sx={{ mt: 8, mb: 8 }}>
         <Paper elevation={0} sx={{ p: { xs: 3, md: 6 }, borderRadius: 3 }}>
-          {/* כותרת */}
           <Box
             sx={{
               display: "flex",
@@ -33,24 +32,23 @@ const AboutPage: React.FC = () => {
               justifyContent: "center",
             }}
           >
-            <TaskAltIcon color="primary" sx={{ fontSize: 40, ml: 2 }} />
+            <TaskAltIcon color="primary" sx={{ fontSize: 40, mr: 2 }} />
             <Typography variant="h4" component="h1" color="primary">
-              אודות המערכת שלנו
+              About our system
             </Typography>
           </Box>
 
-          {/* טקסט */}
           <Typography variant="body1" sx={{ mb: 2 }}>
-            ברוכים הבאים למערכת ניהול המשימות שלנו. המטרה המרכזית שעמדה לנגד
-            עינינו בפיתוח המערכת היא להעניק לכם כלי פשוט ויעיל לעשות סדר בבלאגן.
+            Welcome to our task management system. Our main goal in building it
+            was to give you a simple, effective way to bring order to the chaos.
           </Typography>
 
           <Typography variant="body1">
-            בין אם מדובר בפרויקטים אישיים, ניהול משימות שוטף או עבודה, המערכת
-            תעזור לכם לוודא ששום משימה לא נופלת בין הכיסאות.
+            Whether you are working on personal projects, everyday to-dos, or
+            work tasks, the system helps make sure nothing falls through the
+            cracks.
           </Typography>
 
-          {/* רשימה */}
           <Box
             sx={{
               mt: 5,
@@ -62,7 +60,7 @@ const AboutPage: React.FC = () => {
             }}
           >
             <Typography variant="h6" component="h2" gutterBottom>
-              מה אנחנו מציעים?
+              What do we offer?
             </Typography>
 
             <List>

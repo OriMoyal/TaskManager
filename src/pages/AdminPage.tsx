@@ -13,14 +13,17 @@ import {
   Button,
   CircularProgress,
   Alert,
+  IconButton,
 } from "@mui/material";
 import BlockIcon from "@mui/icons-material/Block";
 import LockOpenIcon from "@mui/icons-material/LockOpen";
+import DeleteIcon from "@mui/icons-material/Delete";
 import type { User } from "../types/User";
 import { useUser } from "../providers/UserProvider";
 import {
   getAllUsers,
   setUserBlocked,
+  deleteUserCompletely,
 } from "../services/usersDataServiceFireBase";
 
 function AdminPage() {
@@ -28,6 +31,7 @@ function AdminPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [warning, setWarning] = useState("");
   const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
 
   const loadUsers = useCallback(async () => {
@@ -36,10 +40,10 @@ function AdminPage() {
     try {
       const allUsers = await getAllUsers();
       setUsers(
-        allUsers.sort((a, b) => a.displayName.localeCompare(b.displayName, "he")),
+        allUsers.sort((a, b) => a.displayName.localeCompare(b.displayName, "en")),
       );
     } catch {
-      setError("שגיאה בטעינת רשימת המשתמשים");
+      setError("Failed to load users");
     } finally {
       setLoading(false);
     }
@@ -54,6 +58,7 @@ function AdminPage() {
 
     setUpdatingUserId(targetUser.id);
     setError("");
+    setWarning("");
 
     try {
       const nextBlocked = !targetUser.blocked;
@@ -64,7 +69,38 @@ function AdminPage() {
         ),
       );
     } catch {
-      setError("שגיאה בעדכון סטטוס המשתמש");
+      setError("Failed to update user status");
+    } finally {
+      setUpdatingUserId(null);
+    }
+  };
+
+  const handleDeleteUser = async (targetUser: User) => {
+    if (!currentUser || targetUser.id === currentUser.id) return;
+
+    const confirmed = confirm(
+      `Delete ${targetUser.displayName} permanently?\n\nThis will remove their profile, boards, columns, tasks, reactions, and contact messages. This cannot be undone.`,
+    );
+    if (!confirmed) return;
+
+    setUpdatingUserId(targetUser.id);
+    setError("");
+    setWarning("");
+
+    try {
+      const result = await deleteUserCompletely(targetUser.id);
+      setUsers((prev) => prev.filter((u) => u.id !== targetUser.id));
+      if (!result.authDeleted) {
+        setWarning(
+          `${targetUser.displayName}'s data was deleted, but their Auth login could not be removed automatically. Deploy Cloud Functions or delete them from Firebase Console → Authentication.`,
+        );
+      }
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to delete user";
+      setError(message);
     } finally {
       setUpdatingUserId(null);
     }
@@ -78,12 +114,18 @@ function AdminPage() {
         gutterBottom
         sx={{ fontWeight: 700, color: "primary.dark", mb: 3 }}
       >
-        ניהול משתמשים
+        User management
       </Typography>
 
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {error}
+        </Alert>
+      )}
+
+      {warning && (
+        <Alert severity="warning" sx={{ mb: 2 }} onClose={() => setWarning("")}>
+          {warning}
         </Alert>
       )}
 
@@ -96,11 +138,13 @@ function AdminPage() {
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>שם</TableCell>
-                <TableCell>אימייל</TableCell>
-                <TableCell>תפקיד</TableCell>
-                <TableCell>סטטוס</TableCell>
-                <TableCell align="right">פעולות</TableCell>
+                <TableCell>Name</TableCell>
+                <TableCell>Email</TableCell>
+                <TableCell>Role</TableCell>
+                <TableCell>Status</TableCell>
+                <TableCell align="right" sx={{ width: 200, whiteSpace: "nowrap" }}>
+                  Actions
+                </TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -114,41 +158,61 @@ function AdminPage() {
                     <TableCell>{user.email}</TableCell>
                     <TableCell>
                       <Chip
-                        label={user.role === "admin" ? "מנהל" : "משתמש"}
+                        label={user.role === "admin" ? "Admin" : "User"}
                         color={user.role === "admin" ? "primary" : "default"}
                         size="small"
                       />
                     </TableCell>
                     <TableCell>
                       <Chip
-                        label={user.blocked ? "חסום" : "פעיל"}
+                        label={user.blocked ? "Blocked" : "Active"}
                         color={user.blocked ? "error" : "success"}
                         size="small"
                         variant="outlined"
                       />
                     </TableCell>
-                    <TableCell align="right">
+                    <TableCell align="right" sx={{ width: 200, whiteSpace: "nowrap" }}>
                       {isSelf ? (
                         <Typography variant="body2" color="text.secondary">
-                          החשבון שלך
+                          Your account
                         </Typography>
                       ) : (
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          color={user.blocked ? "success" : "error"}
-                          disabled={isUpdating}
-                          startIcon={
-                            user.blocked ? <LockOpenIcon /> : <BlockIcon />
-                          }
-                          onClick={() => handleToggleBlock(user)}
+                        <Box
+                          sx={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "flex-end",
+                            gap: 0.5,
+                            width: "100%",
+                          }}
                         >
-                          {isUpdating
-                            ? "מעדכן..."
-                            : user.blocked
-                              ? "בטל חסימה"
-                              : "חסום משתמש"}
-                        </Button>
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            color={user.blocked ? "success" : "error"}
+                            disabled={isUpdating}
+                            startIcon={
+                              user.blocked ? <LockOpenIcon /> : <BlockIcon />
+                            }
+                            onClick={() => handleToggleBlock(user)}
+                            sx={{ minWidth: 128 }}
+                          >
+                            {isUpdating
+                              ? "Updating..."
+                              : user.blocked
+                                ? "Unblock"
+                                : "Block"}
+                          </Button>
+                          <IconButton
+                            size="small"
+                            color="error"
+                            disabled={isUpdating}
+                            aria-label={`Delete ${user.displayName}`}
+                            onClick={() => handleDeleteUser(user)}
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </Box>
                       )}
                     </TableCell>
                   </TableRow>

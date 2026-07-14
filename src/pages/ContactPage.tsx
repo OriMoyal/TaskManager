@@ -30,9 +30,9 @@ const ContactPage = () => {
       const userName = form.fullName.trim() || user.displayName;
       await addContactMessage(userName, form.message.trim());
       setForm(emptyForm);
-      setStatus("ההודעה נשלחה בהצלחה!");
+      setStatus("Message sent successfully!");
     } catch {
-      setError("שליחת ההודעה נכשלה. נסו שוב.");
+      setError("Failed to send message. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -46,7 +46,7 @@ const ContactPage = () => {
         gutterBottom
         sx={{ mb: 4, fontWeight: 700, color: "primary.dark" }}
       >
-        צרו קשר
+        Contact us
       </Typography>
       <Paper elevation={0} sx={{ p: 4, borderRadius: 3 }}>
         <form onSubmit={handleSubmit}>
@@ -54,7 +54,7 @@ const ContactPage = () => {
             <Grid size={12}>
               <TextField
                 fullWidth
-                label="שם מלא"
+                label="Full name"
                 variant="outlined"
                 required
                 value={form.fullName}
@@ -66,7 +66,7 @@ const ContactPage = () => {
             <Grid size={12}>
               <TextField
                 fullWidth
-                label="אימייל"
+                label="Email"
                 type="email"
                 variant="outlined"
                 required
@@ -79,7 +79,7 @@ const ContactPage = () => {
             <Grid size={12}>
               <TextField
                 fullWidth
-                label="הודעה"
+                label="Message"
                 multiline
                 rows={4}
                 variant="outlined"
@@ -97,10 +97,10 @@ const ContactPage = () => {
                 size="large"
                 type="submit"
                 disabled={isSubmitting}
-                endIcon={<SendIcon sx={{ transform: "rotate(180deg)" }} />}
+                endIcon={<SendIcon />}
                 sx={{ py: 1.5, fontSize: "1.1rem" }}
               >
-                {isSubmitting ? "שולח..." : "שליחת הודעה"}
+                {isSubmitting ? "Sending..." : "Send message"}
               </Button>
             </Grid>
             {status && (

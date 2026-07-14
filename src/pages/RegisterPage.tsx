@@ -9,40 +9,40 @@ import AuthCard from "../components/AuthCard";
 
 const userSchema = Joi.object({
   firstName: Joi.string().min(2).max(50).required().messages({
-    "string.empty": "שם פרטי הוא שדה חובה",
-    "string.min": "שם פרטי חייב להכיל לפחות 2 תווים",
-    "any.required": "שם פרטי הוא שדה חובה",
+    "string.empty": "First name is required",
+    "string.min": "First name must be at least 2 characters",
+    "any.required": "First name is required",
   }),
   lastName: Joi.string().min(2).max(50).required().messages({
-    "string.empty": "שם משפחה הוא שדה חובה",
-    "string.min": "שם משפחה חייב להכיל לפחות 2 תווים",
-    "any.required": "שם משפחה הוא שדה חובה",
+    "string.empty": "Last name is required",
+    "string.min": "Last name must be at least 2 characters",
+    "any.required": "Last name is required",
   }),
   email: Joi.string()
     .email({ tlds: { allow: false } })
     .required()
     .messages({
-      "string.empty": "אימייל הוא שדה חובה",
-      "string.email": "כתובת האימייל אינה תקינה",
-      "any.required": "אימייל הוא שדה חובה",
+      "string.empty": "Email is required",
+      "string.email": "Invalid email address",
+      "any.required": "Email is required",
     }),
   password: Joi.string().min(6).required().messages({
-    "string.empty": "סיסמה היא שדה חובה",
-    "string.min": "הסיסמה חייבת להכיל לפחות 6 תווים",
-    "any.required": "סיסמה היא שדה חובה",
+    "string.empty": "Password is required",
+    "string.min": "Password must be at least 6 characters",
+    "any.required": "Password is required",
   }),
   phone: Joi.string()
     .pattern(/^[0-9\-\+]{9,15}$/)
     .required()
     .messages({
-      "string.empty": "מספר טלפון הוא שדה חובה",
-      "string.pattern.base": "מספר הטלפון אינו תקין",
-      "any.required": "מספר טלפון הוא שדה חובה",
+      "string.empty": "Phone number is required",
+      "string.pattern.base": "Invalid phone number",
+      "any.required": "Phone number is required",
     }),
   address: Joi.string().min(5).required().messages({
-    "string.empty": "כתובת מגורים היא שדה חובה",
-    "string.min": "הכתובת חייבת להיות מפורטת יותר",
-    "any.required": "כתובת מגורים היא שדה חובה",
+    "string.empty": "Address is required",
+    "string.min": "Please provide a more detailed address",
+    "any.required": "Address is required",
   }),
 });
 
@@ -75,19 +75,19 @@ function RegisterPage() {
   }
 
   return (
-    <AuthCard title="הרשמה" subtitle="צרו חשבון והתחילו לנהל משימות">
+    <AuthCard title="Sign up" subtitle="Create an account and start managing tasks">
       <form onSubmit={handleSubmit(onSubmit)}>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           <TextField
             {...register("email")}
-            label="אימייל"
+            label="Email"
             fullWidth
             error={!!errors.email}
             helperText={errors.email?.message as string}
           />
           <TextField
             {...register("password")}
-            label="סיסמה"
+            label="Password"
             type="password"
             fullWidth
             error={!!errors.password}
@@ -95,21 +95,21 @@ function RegisterPage() {
           />
           <TextField
             {...register("firstName")}
-            label="שם פרטי"
+            label="First name"
             fullWidth
             error={!!errors.firstName}
             helperText={errors.firstName?.message as string}
           />
           <TextField
             {...register("lastName")}
-            label="שם משפחה"
+            label="Last name"
             fullWidth
             error={!!errors.lastName}
             helperText={errors.lastName?.message as string}
           />
           <TextField
             {...register("phone")}
-            label="טלפון"
+            label="Phone"
             type="tel"
             fullWidth
             error={!!errors.phone}
@@ -117,7 +117,7 @@ function RegisterPage() {
           />
           <TextField
             {...register("address")}
-            label="כתובת"
+            label="Address"
             multiline
             rows={2}
             fullWidth
@@ -125,7 +125,7 @@ function RegisterPage() {
             helperText={errors.address?.message as string}
           />
           <Button variant="contained" type="submit" size="large" fullWidth>
-            הרשמה
+            Sign up
           </Button>
         </Box>
       </form>

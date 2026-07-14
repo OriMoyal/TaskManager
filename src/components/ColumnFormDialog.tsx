@@ -42,7 +42,7 @@ function ColumnFormDialog({
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
       <DialogTitle>
-        {initialValues ? "עריכת עמודה" : "הוספת עמודה חדשה"}
+        {initialValues ? "Edit column" : "Add new column"}
       </DialogTitle>
       <form onSubmit={handleSubmit(onSubmit)}>
         <DialogContent dividers>
@@ -50,11 +50,11 @@ function ColumnFormDialog({
             <Controller
               name="title"
               control={control}
-              rules={{ required: "זהו שדה חובה" }}
+              rules={{ required: "This field is required" }}
               render={({ field, fieldState: { error } }) => (
                 <TextField
                   {...field}
-                  label="שם העמודה"
+                  label="Column name"
                   fullWidth
                   error={!!error}
                   helperText={error?.message}
@@ -66,10 +66,10 @@ function ColumnFormDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} color="inherit">
-            ביטול
+            Cancel
           </Button>
           <Button type="submit" variant="contained" color="primary">
-            {initialValues ? "עריכה" : "צור עמודה"}
+            {initialValues ? "Save" : "Create column"}
           </Button>
         </DialogActions>
       </form>
