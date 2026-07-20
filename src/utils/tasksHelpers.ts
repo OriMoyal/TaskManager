@@ -5,7 +5,6 @@ export const getColumnName = (columnId: string, columns: Column[]) => {
   return columns.find((c) => c.id === columnId)?.title ?? columnId;
 };
 
-// פונקציות עזר לקביעת צבעים לפי סטטוס ועדיפות
 export const getStatusColor = (status: Task["status"]) => {
   switch (status) {
     case "completed":

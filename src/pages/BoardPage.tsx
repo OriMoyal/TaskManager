@@ -23,7 +23,7 @@ import { useUser } from "../providers/UserProvider";
 import { getBoardById } from "../services/boardsDataServiceFireBase";
 import type { Board } from "../types/Board";
 import ROUTES from "../router/routes";
-import { canManageBoard, isAdmin } from "../utils/taskReactions";
+import { canManageBoard } from "../utils/taskReactions";
 
 function BoardPage() {
   const { boardId = "" } = useParams();
@@ -54,13 +54,8 @@ function BoardPage() {
     [columns],
   );
 
-  const taskColumns = useMemo(
-    () =>
-      isAdmin(user)
-        ? columns
-        : columns.filter((column) => column.createdByUserId === user?.id),
-    [columns, user],
-  );
+  // Any signed-in user can create tasks in any column on the board.
+  const taskColumns = columns;
 
   const canManageCurrentBoard = board ? canManageBoard(user, board) : false;
 

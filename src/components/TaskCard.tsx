@@ -18,6 +18,7 @@ import TaskReactionBar from "./TaskReactionBar";
 import { useState, memo } from "react";
 import ClearIcon from "@mui/icons-material/Clear";
 import { useUser } from "../providers/UserProvider";
+import { useUsersDirectory } from "../hooks/useUsersDirectory";
 import { canManageTask } from "../utils/taskReactions";
 import type { ReactionType } from "../utils/taskReactions";
 
@@ -41,7 +42,23 @@ function TaskCard({
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
   const { user } = useUser();
+  const { getDisplayName, loading: usersLoading } = useUsersDirectory();
   const canManage = canManageTask(user, task);
+  const assigneeName = getDisplayName(task.assignedUserId);
+
+  let assigneeLabel = "Unassigned";
+  if (task.assignedUserId) {
+    if (assigneeName) {
+      assigneeLabel =
+        user?.id === task.assignedUserId
+          ? `${assigneeName} (Me)`
+          : assigneeName;
+    } else if (usersLoading) {
+      assigneeLabel = "…";
+    } else {
+      assigneeLabel = "Unknown user";
+    }
+  }
 
   return (
     <Card
@@ -77,38 +94,62 @@ function TaskCard({
         </Box>
       </CardActionArea>
 
-      <CardActions sx={{ justifyContent: "space-between", px: 2, pb: 1.5 }}>
-        <TaskReactionBar
-          task={task}
-          userId={user?.id}
-          onToggleReaction={toggleReaction}
-          onToggleSave={toggleSave}
-        />
+      <CardActions
+        sx={{
+          flexDirection: "column",
+          alignItems: "stretch",
+          gap: 0.5,
+          px: 2,
+          pb: 1.5,
+        }}
+      >
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <TaskReactionBar
+            task={task}
+            userId={user?.id}
+            onToggleReaction={toggleReaction}
+            onToggleSave={toggleSave}
+          />
 
-        {canManage && (
-          <Box>
-            <IconButton
-              size="small"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsOpen(true);
-              }}
-              aria-label="Edit task"
-            >
-              <EditIcon color="primary" fontSize="small" />
-            </IconButton>
-            <IconButton
-              size="small"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleDeleteTask(task.id);
-              }}
-              aria-label="Delete task"
-            >
-              <ClearIcon color="error" fontSize="small" />
-            </IconButton>
-          </Box>
-        )}
+          {canManage && (
+            <Box>
+              <IconButton
+                size="small"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsOpen(true);
+                }}
+                aria-label="Edit task"
+              >
+                <EditIcon color="primary" fontSize="small" />
+              </IconButton>
+              <IconButton
+                size="small"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDeleteTask(task.id);
+                }}
+                aria-label="Delete task"
+              >
+                <ClearIcon color="error" fontSize="small" />
+              </IconButton>
+            </Box>
+          )}
+        </Box>
+
+        <Typography
+          variant="caption"
+          color="text.disabled"
+          sx={{ alignSelf: "flex-end", pr: 0.5 }}
+        >
+          Assigned to: {assigneeLabel}
+        </Typography>
       </CardActions>
 
       {isOpen && (

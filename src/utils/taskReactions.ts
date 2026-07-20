@@ -55,8 +55,9 @@ export function canManageColumn(user: User | null, column: Column): boolean {
   );
 }
 
-export function canCreateTaskInColumn(user: User | null, column: Column): boolean {
-  return isAdmin(user) || canManageColumn(user, column);
+export function canCreateTaskInColumn(user: User | null, _column: Column): boolean {
+  // Any signed-in user can create (and assign) tasks in any column.
+  return Boolean(user?.id);
 }
 
 export function canManageTask(user: User | null, task: Task): boolean {

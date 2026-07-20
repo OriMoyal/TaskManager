@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogTitle,
@@ -11,8 +12,14 @@ import {
 import { useForm, Controller } from "react-hook-form";
 import type { Column } from "../types/Column";
 import type { Task } from "../types/Task";
+import type { User } from "../types/User";
+import { getAllUsers } from "../services/usersDataServiceFireBase";
+import { useUser } from "../providers/UserProvider";
 
-type TaskFormValues = Omit<Task, "id" | "createdAt" | "savedByUsers" | "likes" | "dislikes">;
+type TaskFormValues = Omit<
+  Task,
+  "id" | "createdAt" | "savedByUsers" | "likes" | "dislikes"
+>;
 
 interface TaskFormDialogProps {
   open: boolean;
@@ -29,27 +36,87 @@ function TaskFormDialog({
   columns,
   handleSave,
 }: TaskFormDialogProps) {
+  const { user: currentUser } = useUser();
+  const [users, setUsers] = useState<User[]>([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+
   const { control, handleSubmit, reset } = useForm<TaskFormValues>({
-    defaultValues: initialValues
-      ? {
-          title: initialValues.title,
-          description: initialValues.description,
-          status: initialValues.status,
-          dueDate: initialValues.dueDate,
-          priority: initialValues.priority,
-          columnId: initialValues.columnId,
-          assignedUserId: initialValues.assignedUserId ?? "",
-        }
-      : {
-          title: "",
-          description: "",
-          status: "pending",
-          dueDate: new Date(),
-          priority: "medium",
-          columnId: columns[0]?.id ?? "",
-          assignedUserId: "",
-        },
+    defaultValues: {
+      title: "",
+      description: "",
+      status: "pending",
+      dueDate: new Date(),
+      priority: "medium",
+      columnId: columns[0]?.id ?? "",
+      assignedUserId: currentUser?.id ?? "",
+      createdByUserId: currentUser?.id ?? "",
+    },
   });
+
+  useEffect(() => {
+    if (!open) return;
+
+    reset(
+      initialValues
+        ? {
+            title: initialValues.title,
+            description: initialValues.description,
+            status: initialValues.status,
+            dueDate: initialValues.dueDate,
+            priority: initialValues.priority,
+            columnId: initialValues.columnId,
+            assignedUserId: initialValues.assignedUserId ?? "",
+            createdByUserId: initialValues.createdByUserId,
+          }
+        : {
+            title: "",
+            description: "",
+            status: "pending",
+            dueDate: new Date(),
+            priority: "medium",
+            columnId: columns[0]?.id ?? "",
+            assignedUserId: currentUser?.id ?? "",
+            createdByUserId: currentUser?.id ?? "",
+          },
+    );
+  }, [open, initialValues, columns, currentUser?.id, reset]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    let cancelled = false;
+    setUsersLoading(true);
+
+    getAllUsers()
+      .then((allUsers) => {
+        if (cancelled) return;
+        const sorted = allUsers
+          .filter((u) => !u.blocked)
+          .sort((a, b) => a.displayName.localeCompare(b.displayName, "en"));
+
+        // Always include the current user so self-assign works even if the list is partial.
+        if (
+          currentUser &&
+          !sorted.some((u) => u.id === currentUser.id)
+        ) {
+          sorted.unshift(currentUser);
+        }
+
+        setUsers(sorted);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setUsers(currentUser ? [currentUser] : []);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setUsersLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, currentUser]);
 
   const onSubmit = (data: TaskFormValues) => {
     handleSave({
@@ -60,10 +127,19 @@ function TaskFormDialog({
       likes: initialValues?.likes ?? [],
       dislikes: initialValues?.dislikes ?? [],
       createdAt: initialValues?.createdAt ?? new Date(),
+      createdByUserId:
+        initialValues?.createdByUserId ?? currentUser?.id ?? "",
     });
 
-    reset();
     onClose();
+  };
+
+  const formatUserLabel = (u: User) => {
+    const base = u.displayName || u.email;
+    if (u.id === currentUser?.id) {
+      return `${base} (Me)`;
+    }
+    return `${base} (${u.email})`;
   };
 
   return (
@@ -109,10 +185,25 @@ function TaskFormDialog({
               render={({ field }) => (
                 <TextField
                   {...field}
-                  label="Assigned user ID (UID)"
+                  select
+                  label="Assignee"
                   fullWidth
-                  helperText="Leave empty to auto-assign to the current user"
-                />
+                  disabled={usersLoading}
+                  helperText={
+                    usersLoading
+                      ? "Loading users..."
+                      : "Assign to yourself or another registered user — they will see it under My Tasks"
+                  }
+                >
+                  <MenuItem value="">
+                    <em>Unassigned</em>
+                  </MenuItem>
+                  {users.map((u) => (
+                    <MenuItem key={u.id} value={u.id}>
+                      {formatUserLabel(u)}
+                    </MenuItem>
+                  ))}
+                </TextField>
               )}
             />
 

@@ -99,7 +99,10 @@ function useTasks(columnIds?: string[], columns: Column[] = []) {
 
       const newTaskData = {
         ...task,
-        assignedUserId: task.assignedUserId ?? user.id,
+        assignedUserId:
+          task.assignedUserId === undefined || task.assignedUserId === ""
+            ? user.id
+            : task.assignedUserId,
         savedByUsers: [],
         likes: [],
         dislikes: [],

@@ -20,6 +20,7 @@ import {
   createUserDocument,
   getUserById,
   promoteBootstrapAdmin,
+  
 } from "../services/usersDataServiceFireBase";
 
 type SignupData = {
@@ -93,7 +94,16 @@ function UserProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string) => {
-      await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(
+        auth,
+        email,
+        password,
+      );
+      const userData = await getUserById(userCredential.user.uid);
+      if (userData?.blocked) {
+        await signOut(auth);
+        throw new Error("ACCOUNT_BLOCKED");
+      }
     },
     [auth],
   );

@@ -31,10 +31,6 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/boards/$(boardId)).data;
     }
 
-    function columnDoc(columnId) {
-      return get(/databases/$(database)/documents/columns/$(columnId)).data;
-    }
-
     function resourceCreatorId(data) {
       return data.get('createdByUserId', '') != ''
         ? data.get('createdByUserId', '')
@@ -65,7 +61,8 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
+      // All signed-in users can read the users list (needed to assign tasks).
+      allow read: if isAuthenticated() && isNotBlocked();
       allow create: if isOwner(userId) &&
         request.resource.data.role == 'user' &&
         (!('blocked' in request.resource.data) || request.resource.data.blocked == false);
@@ -111,6 +108,7 @@ service cloud.firestore {
 
     match /tasks/{taskId} {
       allow read: if isAuthenticated() && isNotBlocked();
+      // Any signed-in user can create tasks and assign an assignee.
       allow create: if isNotBlocked() &&
         request.resource.data.createdByUserId == request.auth.uid &&
         request.resource.data.columnId is string &&
@@ -119,8 +117,7 @@ service cloud.firestore {
         (request.resource.data.assignedUserId == null ||
           request.resource.data.assignedUserId is string) &&
         request.resource.data.savedByUsers is list &&
-        (isResourceCreator(columnDoc(request.resource.data.columnId)) ||
-          isAdmin());
+        exists(/databases/$(database)/documents/columns/$(request.resource.data.columnId));
       allow update: if isNotBlocked() && (
         isResourceCreator(resource.data) ||
         isReactionOnlyTaskUpdate() ||

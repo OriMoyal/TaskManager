@@ -1,11 +1,22 @@
 import { Box, Button, TextField, Alert } from "@mui/material";
+import { useContext } from "react";
 import { useForm } from "react-hook-form";
 import { joiResolver } from "@hookform/resolvers/joi";
 import Joi from "joi";
 import { useUser } from "../providers/UserProvider";
+import { SnackContext } from "../providers/SnackProvider";
 import ROUTES from "../router/routes";
 import { Navigate, useLocation } from "react-router-dom";
 import AuthCard from "../components/AuthCard";
+
+type SnackContextValue = {
+  raiseSnack: (
+    color: "success" | "error" | "warning" | "info",
+    message: string,
+    delay?: number,
+    variant?: "filled" | "standard" | "outlined",
+  ) => void;
+};
 
 const loginSchema = Joi.object({
   email: Joi.string()
@@ -42,9 +53,21 @@ function LoginPage() {
     resolver: joiResolver(loginSchema),
   });
   const { login, user } = useUser();
+  const { raiseSnack } = useContext(SnackContext) as SnackContextValue;
 
   const onSubmit = async (data: LoginForm) => {
-    await login(data.email, data.password);
+    try {
+      await login(data.email, data.password);
+    } catch (error) {
+      if (error instanceof Error && error.message === "ACCOUNT_BLOCKED") {
+        raiseSnack(
+          "error",
+          "Your account is blocked. Please contact an administrator.",
+        );
+        return;
+      }
+      raiseSnack("error", "Login failed. Please check your credentials.");
+    }
   };
 
   if (user) {
